@@ -61,6 +61,7 @@ model PersonaCuidada {
   invitaciones     Invitacion[]
   contactos        ContactoEmergencia[]
   notasDiario      NotaDiario[]
+  solicitudesArco  SolicitudArco[]
 
   @@map("persona_cuidada")
 }
@@ -104,6 +105,7 @@ model Usuario {
   creadoEn          DateTime            @default(now()) @map("creado_en") @db.DateTime(3)
   eliminadoEn       DateTime?           @map("eliminado_en") @db.DateTime(3)
   sesiones          SesionDispositivo[]
+  solicitudesArco   SolicitudArco[]
   citas             CitaMedica[]
   registrosToma     RegistroToma[]
 
@@ -390,4 +392,34 @@ model CitaMedica {
   @@index([personaId, fechaHora], map: "ix_cita_persona_fecha")
   @@index([creadoPor], map: "fk_cita_medica_creado_por")
   @@map("cita_medica")
+}
+
+enum TipoArco {
+  acceso
+  rectificacion
+  cancelacion
+  oposicion
+}
+
+enum EstadoArco {
+  recibida
+  en_proceso
+  resuelta
+  rechazada
+}
+
+model SolicitudArco {
+  id           String          @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  usuarioId    String          @map("usuario_id") @db.Char(36)
+  personaId    String?         @map("persona_id") @db.Char(36)
+  tipo         TipoArco
+  estado       EstadoArco      @default(recibida)
+  solicitadaEn DateTime        @default(now()) @map("solicitada_en") @db.DateTime(3)
+  resueltaEn   DateTime?       @map("resuelta_en") @db.DateTime(3)
+  usuario      Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_solicitud_arco_usuario_id")
+  persona      PersonaCuidada? @relation(fields: [personaId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_solicitud_arco_persona_id")
+
+  @@index([usuarioId], map: "fk_solicitud_arco_usuario_id")
+  @@index([personaId], map: "fk_solicitud_arco_persona_id")
+  @@map("solicitud_arco")
 }

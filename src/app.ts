@@ -4,6 +4,7 @@ import { accesosRouter } from './modules/accesos/accesos.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { contactosRouter } from './modules/contactos/contactos.routes';
 import { citasRouter } from './modules/citas/citas.routes';
+import { cuentaRouter } from './modules/cuenta/cuenta.routes';
 import { diarioRouter } from './modules/diario/diario.routes';
 import { fichaMedicaRouter } from './modules/ficha-medica/ficha-medica.routes';
 import { medicamentosRouter } from './modules/medicamentos/medicamentos.routes';
@@ -34,6 +35,7 @@ export function crearApp() {
   app.use('/familiares/:id/medicamentos/:medicamentoId/tomas', tomasRouter);
   app.use('/familiares', personasRouter);
   app.use('/recordatorios', recordatoriosRouter);
+  app.use('/cuenta', cuentaRouter);
   app.use('/invitaciones', invitacionesRouter);
 
   app.use(rutaNoEncontrada);
