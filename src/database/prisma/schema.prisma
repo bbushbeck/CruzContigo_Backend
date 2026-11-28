@@ -103,6 +103,7 @@ model Usuario {
   creadoEn          DateTime            @default(now()) @map("creado_en") @db.DateTime(3)
   eliminadoEn       DateTime?           @map("eliminado_en") @db.DateTime(3)
   sesiones          SesionDispositivo[]
+  registrosToma     RegistroToma[]
 
   @@map("usuario")
 }
@@ -310,9 +311,37 @@ model Medicamento {
   persona             PersonaCuidada @relation(fields: [personaId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_medicamento_persona_id")
 
   recordatorios       Recordatorio[]
+  registrosToma       RegistroToma[]
 
   @@index([personaId], map: "fk_medicamento_persona_id")
   @@map("medicamento")
+}
+
+// HU-18 (RF-21): toma marcada como tomada, omitida o pospuesta, con hora y autor.
+// La unicidad (medicamento, programadaPara) evita registrar dos veces la misma toma.
+enum EstadoToma {
+  tomada
+  omitida
+  pospuesta
+}
+
+model RegistroToma {
+  id             String        @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  medicamentoId  String?       @map("medicamento_id") @db.Char(36)
+  recordatorioId String?       @map("recordatorio_id") @db.Char(36)
+  programadaPara DateTime      @map("programada_para") @db.DateTime(3)
+  estado         EstadoToma
+  registradaEn   DateTime      @default(now()) @map("registrada_en") @db.DateTime(3)
+  registradoPor  String?       @map("registrado_por") @db.Char(36)
+  medicamento    Medicamento?  @relation(fields: [medicamentoId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_registro_toma_medicamento_id")
+  recordatorio   Recordatorio? @relation(fields: [recordatorioId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_registro_toma_recordatorio_id")
+  registrador    Usuario?      @relation(fields: [registradoPor], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_registro_toma_registrado_por")
+
+  @@unique([medicamentoId, programadaPara], map: "uq_toma_programada")
+  @@index([programadaPara], map: "ix_toma_fecha")
+  @@index([recordatorioId], map: "fk_registro_toma_recordatorio_id")
+  @@index([registradoPor], map: "fk_registro_toma_registrado_por")
+  @@map("registro_toma")
 }
 
 enum TipoRecordatorio {
@@ -334,6 +363,7 @@ model Recordatorio {
   activo           Boolean       @default(true)
   persona          PersonaCuidada @relation(fields: [personaId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_recordatorio_persona_id")
   medicamento      Medicamento?   @relation(fields: [medicamentoId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_recordatorio_medicamento_id")
+  registrosToma    RegistroToma[]
 
   @@index([medicamentoId], map: "fk_recordatorio_medicamento_id")
   @@index([citaId], map: "fk_recordatorio_cita_id")
