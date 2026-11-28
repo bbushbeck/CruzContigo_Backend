@@ -92,7 +92,7 @@ export async function usuarioDeSesion(authorization?: string) {
   const ahora = new Date();
   const inactivaMs = ahora.getTime() - (sesion.ultimoAcceso?.getTime() ?? 0);
   if (inactivaMs > expiracionSesionMs) {
-    // Se revoca para que el token no pueda reutilizarse aunque vuelva a haber actividad.
+    // Se revoca para que el token no pueda reutilizarse.
     await prisma.sesionDispositivo.update({ where: { id: sesion.id }, data: { revocadaEn: ahora } });
     throw new HttpError(401, 'La sesión expiró. Vuelve a iniciar sesión');
   }
