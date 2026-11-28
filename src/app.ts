@@ -8,6 +8,7 @@ import { diarioRouter } from './modules/diario/diario.routes';
 import { fichaMedicaRouter } from './modules/ficha-medica/ficha-medica.routes';
 import { medicamentosRouter } from './modules/medicamentos/medicamentos.routes';
 import { recordatoriosRouter } from './modules/recordatorios/recordatorios.routes';
+import { tomasRouter } from './modules/tomas/tomas.routes';
 import { personasRouter } from './modules/personas/personas.routes';
 import { invitacionesPersonaRouter, invitacionesRouter, redRouter } from './modules/red/red.routes';
 
@@ -30,6 +31,7 @@ export function crearApp() {
   app.use('/familiares/:id/citas', citasRouter);
   app.use('/familiares/:id/diario', diarioRouter);
   app.use('/familiares/:id/medicamentos', medicamentosRouter);
+  app.use('/familiares/:id/medicamentos/:medicamentoId/tomas', tomasRouter);
   app.use('/familiares', personasRouter);
   app.use('/recordatorios', recordatoriosRouter);
   app.use('/invitaciones', invitacionesRouter);
