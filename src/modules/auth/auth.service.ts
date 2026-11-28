@@ -101,6 +101,12 @@ export async function usuarioDeSesion(authorization?: string) {
   return sesion.usuarioId;
 }
 
+export async function actualizarRolPreferido(authorization: string | undefined, rolPreferido: 'cuidador' | 'recibe_cuidados') {
+  const usuarioId = await usuarioDeSesion(authorization);
+  await prisma.usuario.update({ where: { id: usuarioId }, data: { rolPreferido } });
+  return { rolPreferido };
+}
+
 export async function cerrarSesion(authorization?: string) {
   const [tipo, token] = (authorization ?? '').split(' ');
   if (tipo?.toLowerCase() !== 'bearer' || !token) throw new HttpError(401, 'Token requerido');

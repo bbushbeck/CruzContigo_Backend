@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as auth from './auth.service';
-import { solicitarCodigoSchema, verificarCodigoSchema } from './auth.schema';
+import { solicitarCodigoSchema, verificarCodigoSchema, actualizarRolSchema } from './auth.schema';
 
 export const authRouter = Router();
 
@@ -12,6 +12,11 @@ authRouter.post('/phone/request-code', async (req, res) => {
 authRouter.post('/phone/verify-code', async (req, res) => {
   const datos = verificarCodigoSchema.parse(req.body);
   res.json(await auth.verificarCodigo(datos.challengeId, datos.code));
+});
+
+authRouter.put('/rol-preferido', async (req, res) => {
+  const { rolPreferido } = actualizarRolSchema.parse(req.body);
+  res.json(await auth.actualizarRolPreferido(req.header('authorization'), rolPreferido));
 });
 
 authRouter.delete('/logout', async (req, res) => {
