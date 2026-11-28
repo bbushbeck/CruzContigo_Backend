@@ -8,3 +8,7 @@ export const verificarCodigoSchema = z.object({
   challengeId: z.string().uuid(),
   code: z.string().regex(/^\d{6}$/),
 });
+
+export const actualizarRolSchema = z.object({
+  rolPreferido: z.enum(['cuidador', 'recibe_cuidados']),
+});
