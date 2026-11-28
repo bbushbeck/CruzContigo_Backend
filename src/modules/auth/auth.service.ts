@@ -4,6 +4,8 @@ import { env } from '../../config/env';
 import { HttpError } from '../../common/utils/http-error';
 
 const expiracionOtp = 5 * 60 * 1000;
+// RNF-01: la sesión expira tras 15 minutos de inactividad; el token deja de ser válido.
+export const expiracionSesionMs = 15 * 60 * 1000;
 
 function hashOtp(challengeId: string, code: string) {
   return createHmac('sha256', env.OTP_HMAC_SECRET).update(`${challengeId}:${code}`).digest('hex');
@@ -83,9 +85,19 @@ export async function usuarioDeSesion(authorization?: string) {
 
   const sesion = await prisma.sesionDispositivo.findFirst({
     where: { refreshTokenHash: hashToken(token), revocadaEn: null, usuario: { eliminadoEn: null } },
-    select: { usuarioId: true },
+    select: { id: true, usuarioId: true, ultimoAcceso: true },
   });
   if (!sesion) throw new HttpError(401, 'La sesión expiró. Vuelve a iniciar sesión');
+
+  const ahora = new Date();
+  const inactivaMs = ahora.getTime() - (sesion.ultimoAcceso?.getTime() ?? 0);
+  if (inactivaMs > expiracionSesionMs) {
+    // Se revoca para que el token no pueda reutilizarse aunque vuelva a haber actividad.
+    await prisma.sesionDispositivo.update({ where: { id: sesion.id }, data: { revocadaEn: ahora } });
+    throw new HttpError(401, 'La sesión expiró. Vuelve a iniciar sesión');
+  }
+
+  await prisma.sesionDispositivo.update({ where: { id: sesion.id }, data: { ultimoAcceso: ahora } });
   return sesion.usuarioId;
 }
 
