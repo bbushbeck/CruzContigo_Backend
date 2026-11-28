@@ -55,6 +55,7 @@ model PersonaCuidada {
   padecimientos    Padecimiento[]
   medicamentos     Medicamento[]
   recordatorios    Recordatorio[]
+  citas            CitaMedica[]
   consentimientos  Consentimiento[]
   bitacora         BitacoraAcceso[]
   invitaciones     Invitacion[]
@@ -103,6 +104,7 @@ model Usuario {
   creadoEn          DateTime            @default(now()) @map("creado_en") @db.DateTime(3)
   eliminadoEn       DateTime?           @map("eliminado_en") @db.DateTime(3)
   sesiones          SesionDispositivo[]
+  citas             CitaMedica[]
   registrosToma     RegistroToma[]
 
   @@map("usuario")
@@ -363,10 +365,29 @@ model Recordatorio {
   activo           Boolean       @default(true)
   persona          PersonaCuidada @relation(fields: [personaId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_recordatorio_persona_id")
   medicamento      Medicamento?   @relation(fields: [medicamentoId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_recordatorio_medicamento_id")
+  cita             CitaMedica?    @relation(fields: [citaId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_recordatorio_cita_id")
   registrosToma    RegistroToma[]
 
   @@index([medicamentoId], map: "fk_recordatorio_medicamento_id")
   @@index([citaId], map: "fk_recordatorio_cita_id")
   @@index([personaId, activo], map: "ix_recordatorio_persona_activo")
   @@map("recordatorio")
+}
+
+model CitaMedica {
+  id               String         @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  personaId        String         @map("persona_id") @db.Char(36)
+  especialista     String         @db.VarChar(120)
+  especialidad     String?        @db.VarChar(80)
+  lugar            String?        @db.Text
+  fechaHora        DateTime       @map("fecha_hora") @db.DateTime(3)
+  notasPosteriores String?        @map("notas_posteriores") @db.Text
+  creadoPor        String?        @map("creado_por") @db.Char(36)
+  persona          PersonaCuidada @relation(fields: [personaId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_cita_medica_persona_id")
+  creador          Usuario?       @relation(fields: [creadoPor], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_cita_medica_creado_por")
+  recordatorios    Recordatorio[]
+
+  @@index([personaId, fechaHora], map: "ix_cita_persona_fecha")
+  @@index([creadoPor], map: "fk_cita_medica_creado_por")
+  @@map("cita_medica")
 }
