@@ -20,7 +20,7 @@ npm install
 En `.env`:
 
 - `DATABASE_URL`: cadena de conexión, por ejemplo `mysql://usuario:contraseña@host:puerto/cruzcontigo`.
-- `DB_CA_PATH`: ruta al certificado CA de Aiven (se descarga desde la consola de Aiven, en «CA certificate»), por ejemplo `certs/ca.pem`. Déjalo vacío para una base local sin SSL.
+- `DB_CA_PATH`: ruta al certificado CA de Aiven (se descarga desde la consola de Aiven, en «CA certificate»), por ejemplo `certs/ca.pem`. Si está vacío pero la URL lleva `ssl-mode=REQUIRED`, la conexión sigue cifrada pero sin verificar el certificado del servidor. Déjalo vacío para una base local sin SSL.
 
 `.env` y `certs/` no se suben al repositorio.
 
