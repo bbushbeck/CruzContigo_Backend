@@ -7,6 +7,10 @@ const esquema = z.object({
   DATABASE_URL: z.string().url(),
   OTP_HMAC_SECRET: z.string().min(32),
   DB_CA_PATH: z.string().optional().transform((v) => (v ? v : undefined)),
+  // Servidor de Ollama que interpreta los mensajes de Frida. Vacío: la app usa el modelo del iPhone.
+  FRIDA_LLM_URL: z.string().optional().transform((v) => (v ? v.replace(/\/+$/, '') : undefined)),
+  FRIDA_LLM_MODELO: z.string().min(1).default('qwen3:8b'),
+  FRIDA_LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(5500),
 });
 
 const resultado = esquema.safeParse(process.env);

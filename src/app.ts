@@ -6,6 +6,7 @@ import { contactosRouter } from './modules/contactos/contactos.routes';
 import { citasRouter } from './modules/citas/citas.routes';
 import { cuentaRouter } from './modules/cuenta/cuenta.routes';
 import { diarioRouter } from './modules/diario/diario.routes';
+import { fridaRouter } from './modules/frida/frida.routes';
 import { fichaMedicaRouter } from './modules/ficha-medica/ficha-medica.routes';
 import { medicamentosRouter } from './modules/medicamentos/medicamentos.routes';
 import { recordatoriosRouter } from './modules/recordatorios/recordatorios.routes';
@@ -37,6 +38,7 @@ export function crearApp() {
   app.use('/recordatorios', recordatoriosRouter);
   app.use('/cuenta', cuentaRouter);
   app.use('/invitaciones', invitacionesRouter);
+  app.use('/frida', fridaRouter);
 
   app.use(rutaNoEncontrada);
   app.use(manejadorErrores);
