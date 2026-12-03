@@ -186,6 +186,36 @@ describe('Frida: esquemas, filtro de límites y respaldo sin servidor', () => {
       });
     }
 
+    it('quita las frases que Frida ya dijo en el historial', async () => {
+      simularOllama({ respuesta: 'Desde el martes, qué preocupación. Sigo aquí para escucharte.' });
+      const resultado = await frida.redactar({
+        ...pedidoRedaccion,
+        historial: [{ deFrida: true, texto: 'Qué día tan pesado. Sigo aquí para escucharte.' }],
+      });
+      assert.deepEqual(resultado, { respuesta: 'Desde el martes, qué preocupación.' });
+    });
+
+    it('conserva la respuesta si toda ella ya se había dicho', async () => {
+      simularOllama({ respuesta: 'Sigo aquí para escucharte.' });
+      const resultado = await frida.redactar({
+        ...pedidoRedaccion, historial: [{ deFrida: true, texto: 'Sigo aquí para escucharte.' }],
+      });
+      assert.deepEqual(resultado, { respuesta: 'Sigo aquí para escucharte.' });
+    });
+
+    it('sin pregunta sugerida quita las preguntas, y con pregunta sugerida las conserva', async () => {
+      const respuesta = 'Qué bonito momento. Me da gusto por ustedes. ¿Qué más hicieron hoy?';
+      simularOllama({ respuesta });
+      assert.deepEqual(await frida.redactar(pedidoRedaccion), { respuesta: 'Qué bonito momento. Me da gusto por ustedes.' });
+      simularOllama({ respuesta });
+      assert.deepEqual(await frida.redactar({ ...pedidoRedaccion, pregunta: '¿Qué más hicieron?' }), { respuesta });
+    });
+
+    it('conserva una respuesta que solo es pregunta', async () => {
+      simularOllama({ respuesta: '¿Cómo te sientes?' });
+      assert.deepEqual(await frida.redactar(pedidoRedaccion), { respuesta: '¿Cómo te sientes?' });
+    });
+
     it('rechaza respuestas de más de 80 palabras', async () => {
       await rechazaCon(redactarCon(Array(81).fill('palabra').join(' ')), 502);
     });
