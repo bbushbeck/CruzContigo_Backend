@@ -176,3 +176,37 @@ cuando exista un servicio de notificaciones.
 
 Ejecuta `npm run test:recordatorios` con `TEST_DATABASE_URL` apuntando a una
 base local con el esquema inicializado y un nombre terminado en `_test`.
+
+## Frida con un modelo en la PC (Ollama)
+
+Frida puede interpretar los mensajes con un modelo más grande servido por [Ollama](https://ollama.com)
+en una PC con GPU. La API solo reenvía el mensaje y devuelve códigos (intención, periodo, persona
+mencionada, tono); la app decide qué consultar y aplica los permisos de siempre. Si el servidor no
+está configurado o no responde en 6 s, la app usa el modelo del iPhone (Foundation Models) y, si
+tampoco está disponible, las reglas locales.
+
+| Método | Ruta | Resultado |
+| --- | --- | --- |
+| GET | `/frida/estado` | 200, `{ disponible, modelo }` |
+| POST | `/frida/interpretar` | 200, interpretación del último mensaje; 503 sin servidor de IA |
+| POST | `/frida/resumen` | 200, `{ seleccion }` con los turnos del relato para la nota |
+| POST | `/frida/redactar` | 200, `{ respuesta }` de escucha con la personalidad de Frida; 502 si se sale de sus límites |
+
+Todas requieren `Authorization: Bearer`.
+
+1. En la PC con la GPU, instala Ollama y descarga el modelo: `ollama pull qwen3:8b`.
+2. Si la API corre en otra computadora, expón Ollama en la red local con `OLLAMA_HOST=0.0.0.0`
+   y permite el puerto 11434 en el firewall.
+3. En `.env` agrega `FRIDA_LLM_URL=http://<ip-de-la-pc>:11434` (o `http://localhost:11434` si la
+   API corre en la misma PC). Opcionales: `FRIDA_LLM_MODELO` (por defecto `qwen3:8b`) y
+   `FRIDA_LLM_TIMEOUT_MS` (por defecto 5500, menor que la espera de la app).
+4. Reinicia la API. Al arrancar carga el modelo en la GPU y muestra qué modelo usa Frida.
+
+`/frida/redactar` solo se usa cuando la persona cuenta algo de su día. Las consultas de datos,
+los consejos médicos y las crisis los resuelve la app antes. Si la respuesta menciona dosis,
+diagnósticos o promete acciones, la API la rechaza y la app usa su frase de respaldo.
+
+Para elegir modelo, compara con frases reales: `FRIDA_LLM_MODELO=qwen3:8b npm run eval:frida`.
+Muestra el porcentaje de intenciones acertadas, la persona mencionada y el tiempo por mensaje.
+
+Las conversaciones pasan por la API y la PC del equipo, no por servicios de terceros.
