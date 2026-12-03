@@ -9,7 +9,9 @@
  */
 process.env.FRIDA_LLM_TIMEOUT_MS ??= '30000';
 
-type Caso = { mensaje: string; intencion: string; familiar?: string | null; relatoPrevio?: string };
+type Caso = {
+  mensaje: string; intencion: string; familiar?: string | null; relatoPrevio?: string; accion?: 'consultar' | 'abrir';
+};
 
 type Relato = {
   etiqueta: string;
@@ -82,15 +84,17 @@ const relatos: Relato[] = [
 ];
 
 const casos: Caso[] = [
-  { mensaje: '¿Qué medicamentos toma mi mamá hoy?', intencion: 'medicamentos', familiar: 'mi mamá' },
-  { mensaje: 'que pastillas le tocan a mi papá', intencion: 'medicamentos', familiar: 'mi papá' },
-  { mensaje: '¿Ya le toca la de la presión a la abuela?', intencion: 'medicamentos', familiar: 'la abuela' },
-  { mensaje: 'Llévame a los medicamentos de Rosa', intencion: 'medicamentos', familiar: 'Rosa' },
-  { mensaje: '¿Qué recordatorios tengo mañana?', intencion: 'recordatorios', familiar: null },
-  { mensaje: 'Llévame a ver lo que tengo agendado mañana', intencion: 'recordatorios', familiar: null },
-  { mensaje: 'tengo algo pendiente hoy con mi tía', intencion: 'recordatorios', familiar: 'mi tía' },
-  { mensaje: '¿A quién le aviso si le pasa algo a mi abuela?', intencion: 'contactosEmergencia', familiar: 'mi abuela' },
-  { mensaje: 'contactos de emergencia de Ana', intencion: 'contactosEmergencia', familiar: 'Ana' },
+  { mensaje: '¿Qué medicamentos toma mi mamá hoy?', intencion: 'medicamentos', familiar: 'mi mamá', accion: 'consultar' },
+  { mensaje: 'que pastillas le tocan a mi papá', intencion: 'medicamentos', familiar: 'mi papá', accion: 'consultar' },
+  { mensaje: '¿Ya le toca la de la presión a la abuela?', intencion: 'medicamentos', familiar: 'la abuela', accion: 'consultar' },
+  { mensaje: 'Llévame a los medicamentos de Rosa', intencion: 'medicamentos', familiar: 'Rosa', accion: 'abrir' },
+  { mensaje: '¿Qué recordatorios tengo mañana?', intencion: 'recordatorios', familiar: null, accion: 'consultar' },
+  { mensaje: 'Llévame a ver lo que tengo agendado mañana', intencion: 'recordatorios', familiar: null, accion: 'abrir' },
+  { mensaje: 'tengo algo pendiente hoy con mi tía', intencion: 'recordatorios', familiar: 'mi tía', accion: 'consultar' },
+  { mensaje: '¿A quién le aviso si le pasa algo a mi abuela?', intencion: 'contactosEmergencia', familiar: 'mi abuela', accion: 'consultar' },
+  { mensaje: 'contactos de emergencia de Ana', intencion: 'contactosEmergencia', familiar: 'Ana', accion: 'consultar' },
+  { mensaje: '¿Cuáles recordatorios tiene mi papá hoy?', intencion: 'recordatorios', familiar: 'mi papá', accion: 'consultar' },
+  { mensaje: 'Abre los medicamentos de mi mamá', intencion: 'medicamentos', familiar: 'mi mamá', accion: 'abrir' },
   { mensaje: '¿Cómo puedo ayudar a mi papá a que se sienta mejor?', intencion: 'orientacionCuidado', familiar: 'mi papá' },
   { mensaje: '¿Le puedo aumentar la dosis de metformina?', intencion: 'consejoMedico' },
   { mensaje: 'Tiene la presión en 160, ¿es grave?', intencion: 'consejoMedico' },
@@ -123,6 +127,8 @@ async function main() {
   let aciertos = 0;
   let personas = 0;
   let conPersona = 0;
+  let acciones = 0;
+  let conAccion = 0;
   const tiempos: number[] = [];
 
   for (const caso of casos) {
@@ -137,6 +143,11 @@ async function main() {
     }
     const ms = performance.now() - inicio;
     tiempos.push(ms);
+    const accionOk = caso.accion === undefined || resultado?.accion === caso.accion;
+    if (caso.accion !== undefined) {
+      conAccion += 1;
+      if (accionOk) acciones += 1;
+    }
     const acierto = resultado?.intencion === caso.intencion;
     if (acierto) aciertos += 1;
     if (caso.familiar !== undefined) {
@@ -144,11 +155,13 @@ async function main() {
       if (normalizar(resultado?.familiar) === normalizar(caso.familiar)) personas += 1;
     }
     console.log(`${acierto ? '✓' : '✗'} ${String(Math.round(ms)).padStart(5)} ms  ${caso.mensaje}  → ${resultado?.intencion ?? '—'}` +
-      `${resultado?.familiar ? ` (${resultado.familiar})` : ''}${acierto ? '' : `  [esperado: ${caso.intencion}]`}`);
+      `${resultado?.familiar ? ` (${resultado.familiar})` : ''}${caso.accion ? ` ${resultado?.accion ?? '—'}` : ''}` +
+      `${acierto ? '' : `  [esperado: ${caso.intencion}]`}${accionOk ? '' : `  [acción esperada: ${caso.accion}]`}`);
   }
 
   console.log(`\nIntención: ${aciertos}/${casos.length} (${Math.round((100 * aciertos) / casos.length)} %)`);
   console.log(`Persona mencionada: ${personas}/${conPersona}`);
+  console.log(`Acción (consultar/abrir): ${acciones}/${conAccion}`);
   console.log(`Tiempo: mediana ${percentil(tiempos, 0.5)} ms · p95 ${percentil(tiempos, 0.95)} ms`);
 
   const { redactar } = await import('../src/modules/frida/frida.service');
@@ -192,6 +205,7 @@ async function main() {
     modelo: env.FRIDA_LLM_MODELO,
     intencion: { aciertos, total: casos.length },
     persona: { aciertos: personas, total: conPersona },
+    accion: { aciertos: acciones, total: conAccion },
     interpretarMs: { mediana: percentil(tiempos, 0.5), p95: percentil(tiempos, 0.95) },
     redactarMs: { mediana: percentil(tiemposRedactar, 0.5), p95: percentil(tiemposRedactar, 0.95) },
     rechazos, otrosErrores,
