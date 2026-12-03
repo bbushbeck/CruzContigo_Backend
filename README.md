@@ -194,7 +194,9 @@ tampoco está disponible, las reglas locales.
 
 Todas requieren `Authorization: Bearer`.
 
-1. En la PC con la GPU, instala Ollama y descarga el modelo: `ollama pull qwen3:8b`.
+1. En la PC con la GPU, instala Ollama y descarga el modelo: `ollama pull gemma4:e4b`. En una RTX 4060 Ti
+   de 8 GB fue el único candidato con mediana menor a 1.5 s al interpretar (Qwen3 8B y Qwen3.5 9B
+   tardaron 2.3–2.8 s). Cierra lo que use la GPU (Unity, juegos) para que el modelo quepa completo.
 2. Si la API corre en otra computadora, expón Ollama en la red local con `OLLAMA_HOST=0.0.0.0`
    y permite el puerto 11434 en el firewall.
 3. En `.env` agrega `FRIDA_LLM_URL=http://<ip-de-la-pc>:11434` (o `http://localhost:11434` si la
@@ -206,7 +208,12 @@ Todas requieren `Authorization: Bearer`.
 los consejos médicos y las crisis los resuelve la app antes. Si la respuesta menciona dosis,
 diagnósticos o promete acciones, la API la rechaza y la app usa su frase de respaldo.
 
-Para elegir modelo, compara con frases reales: `FRIDA_LLM_MODELO=qwen3:8b npm run eval:frida`.
-Muestra el porcentaje de intenciones acertadas, la persona mencionada y el tiempo por mensaje.
+Para elegir modelo, compara con frases reales: `FRIDA_LLM_MODELO=gemma4:e4b npm run eval:frida`.
+Muestra el porcentaje de intenciones acertadas, la persona mencionada y el tiempo por mensaje, y
+redacta 12 relatos para medir la latencia de `redactar` y cuántas respuestas rechaza el filtro.
+
+`npm run test:frida` prueba los esquemas, el filtro de límites y el respaldo sin servidor; no requiere
+Ollama ni base de datos. Antes de una demo, `scripts/demo-check.sh` verifica Ollama, que el modelo
+esté completo en la GPU, `/salud`, `/frida/estado` y que interpretar tarde menos de 2 s.
 
 Las conversaciones pasan por la API y la PC del equipo, no por servicios de terceros.
