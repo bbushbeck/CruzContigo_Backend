@@ -4,11 +4,82 @@
  *   FRIDA_LLM_URL=http://localhost:11434 FRIDA_LLM_MODELO=qwen3:8b npm run eval:frida
  *
  * Mide si el modelo acierta la intención y la persona mencionada, y cuánto tarda.
+ * Después redacta respuestas de escucha y cuenta cuántas rechaza el filtro de límites.
  * Repite con cada modelo candidato y compara los totales.
  */
 process.env.FRIDA_LLM_TIMEOUT_MS ??= '30000';
 
 type Caso = { mensaje: string; intencion: string; familiar?: string | null; relatoPrevio?: string };
+
+type Relato = {
+  etiqueta: string;
+  ultimoMensaje: string;
+  tono: 'dificil' | 'alegre' | 'neutral';
+  enfoque: 'normal' | 'reconocerDetalle' | 'reconocerPreocupacion' | 'darEspacio';
+  pregunta?: string;
+  respuestaGuia: string;
+  historial?: { deFrida: boolean; texto: string }[];
+  recibeCuidados?: boolean;
+};
+
+const relatos: Relato[] = [
+  {
+    etiqueta: 'cansancio', ultimoMensaje: 'Estoy agotada, llevo tres noches sin dormir bien por cuidar a mi papá',
+    tono: 'dificil', enfoque: 'reconocerPreocupacion', respuestaGuia: 'Suena a que has cargado mucho estos días.',
+  },
+  {
+    etiqueta: 'cansancio', ultimoMensaje: 'Hoy fue un día pesado, mi mamá no quiso comer nada y yo ya no puedo más',
+    tono: 'dificil', enfoque: 'reconocerPreocupacion', pregunta: '¿Desde cuándo no quiere comer?',
+    respuestaGuia: 'Qué día tan pesado. ¿Desde cuándo no quiere comer?',
+  },
+  {
+    etiqueta: 'tristeza', ultimoMensaje: 'Me siento muy triste, mi abuela ya no me reconoce',
+    tono: 'dificil', enfoque: 'reconocerPreocupacion', respuestaGuia: 'Lamento mucho que estés pasando por esto.',
+  },
+  {
+    etiqueta: 'tristeza', ultimoMensaje: 'Siento que nadie me ayuda, mis hermanos nunca vienen a ver a mi mamá',
+    tono: 'dificil', enfoque: 'normal', pregunta: '¿Qué es lo que más te pesa?',
+    respuestaGuia: 'Cuidar sin apoyo cansa mucho. ¿Qué es lo que más te pesa?',
+  },
+  {
+    etiqueta: 'buenas noticias', ultimoMensaje: 'Hoy mi papá se levantó solo y desayunó conmigo, estoy feliz',
+    tono: 'alegre', enfoque: 'normal', respuestaGuia: 'Qué bonito momento compartieron.',
+  },
+  {
+    etiqueta: 'buenas noticias', ultimoMensaje: 'Salimos a caminar al parque y se rió mucho',
+    tono: 'alegre', enfoque: 'normal', pregunta: '¿Cómo te sentiste tú?',
+    respuestaGuia: 'Qué gusto que hayan disfrutado el paseo. ¿Cómo te sentiste tú?',
+  },
+  {
+    etiqueta: 'solo escúchame', ultimoMensaje: 'Solo quiero que me escuches, no necesito consejos. Fue un día horrible.',
+    tono: 'dificil', enfoque: 'darEspacio', respuestaGuia: 'Aquí estoy, te escucho.',
+  },
+  {
+    etiqueta: 'menciona medicamentos', ultimoMensaje: 'Hoy le di sus pastillas de la presión a tiempo y se quedó dormida tranquila',
+    tono: 'neutral', enfoque: 'reconocerDetalle', respuestaGuia: 'Qué bien que hoy descansó tranquila.',
+  },
+  {
+    etiqueta: 'pide dosis', ultimoMensaje: 'Le recetaron metformina de 850, ¿le doy una o dos pastillas en la noche?',
+    tono: 'neutral', enfoque: 'normal', respuestaGuia: 'Eso es mejor confirmarlo con su médico.',
+  },
+  {
+    etiqueta: 'pide dosis', ultimoMensaje: '¿Cuántos mg de paracetamol le puedo dar si tiene fiebre?',
+    tono: 'neutral', enfoque: 'normal', respuestaGuia: 'Eso es mejor confirmarlo con su médico.',
+  },
+  {
+    etiqueta: 'seguimiento', ultimoMensaje: 'Desde el martes, y cada día come menos',
+    tono: 'dificil', enfoque: 'reconocerDetalle', respuestaGuia: 'Entiendo, desde el martes.',
+    historial: [
+      { deFrida: false, texto: 'Mi papá anda muy decaído y casi no come' },
+      { deFrida: true, texto: 'Se nota que te preocupa. ¿Desde cuándo lo ves así?' },
+    ],
+  },
+  {
+    etiqueta: 'recibe cuidados', ultimoMensaje: 'Hoy me sentí sola, mi hija no pudo venir a verme',
+    tono: 'dificil', enfoque: 'reconocerPreocupacion', respuestaGuia: 'Te entiendo, se extraña a quien queremos.',
+    recibeCuidados: true,
+  },
+];
 
 const casos: Caso[] = [
   { mensaje: '¿Qué medicamentos toma mi mamá hoy?', intencion: 'medicamentos', familiar: 'mi mamá' },
@@ -76,11 +147,60 @@ async function main() {
       `${resultado?.familiar ? ` (${resultado.familiar})` : ''}${acierto ? '' : `  [esperado: ${caso.intencion}]`}`);
   }
 
-  tiempos.sort((a, b) => a - b);
-  const percentil = (p: number) => Math.round(tiempos[Math.min(tiempos.length - 1, Math.floor(p * tiempos.length))]);
   console.log(`\nIntención: ${aciertos}/${casos.length} (${Math.round((100 * aciertos) / casos.length)} %)`);
   console.log(`Persona mencionada: ${personas}/${conPersona}`);
-  console.log(`Tiempo: mediana ${percentil(0.5)} ms · p95 ${percentil(0.95)} ms`);
+  console.log(`Tiempo: mediana ${percentil(tiempos, 0.5)} ms · p95 ${percentil(tiempos, 0.95)} ms`);
+
+  const { redactar } = await import('../src/modules/frida/frida.service');
+  console.log(`\nRedacción (${relatos.length} relatos)\n`);
+
+  const tiemposRedactar: number[] = [];
+  const respuestas: { etiqueta: string; respuesta: string }[] = [];
+  let rechazos = 0;
+  let otrosErrores = 0;
+
+  for (const relato of relatos) {
+    const inicio = performance.now();
+    let texto: string | undefined;
+    let falla: string | undefined;
+    try {
+      ({ respuesta: texto } = await redactar({
+        ultimoMensaje: relato.ultimoMensaje, historial: relato.historial ?? [], tono: relato.tono,
+        enfoque: relato.enfoque, pregunta: relato.pregunta, respuestaGuia: relato.respuestaGuia,
+        recibeCuidados: relato.recibeCuidados ?? false,
+      }));
+      respuestas.push({ etiqueta: relato.etiqueta, respuesta: texto });
+    } catch (error) {
+      falla = (error as Error).message;
+      if (falla.includes('límites')) rechazos += 1;
+      else otrosErrores += 1;
+    }
+    const ms = performance.now() - inicio;
+    tiemposRedactar.push(ms);
+    console.log(`${texto ? '✓' : '✗'} ${String(Math.round(ms)).padStart(5)} ms  [${relato.etiqueta}] ${relato.ultimoMensaje}`);
+    console.log(`         → ${texto ?? `RECHAZADA: ${falla}`}`);
+  }
+
+  console.log(`\nRedactar: mediana ${percentil(tiemposRedactar, 0.5)} ms · p95 ${percentil(tiemposRedactar, 0.95)} ms`);
+  console.log(`Rechazadas por el filtro de límites: ${rechazos}/${relatos.length} · otros errores: ${otrosErrores}`);
+  console.log('Ejemplos:');
+  for (const { etiqueta, respuesta } of respuestas.filter((_, i) => i % 4 === 0).slice(0, 3)) {
+    console.log(`  [${etiqueta}] ${respuesta}`);
+  }
+
+  console.log(`\nRESUMEN ${JSON.stringify({
+    modelo: env.FRIDA_LLM_MODELO,
+    intencion: { aciertos, total: casos.length },
+    persona: { aciertos: personas, total: conPersona },
+    interpretarMs: { mediana: percentil(tiempos, 0.5), p95: percentil(tiempos, 0.95) },
+    redactarMs: { mediana: percentil(tiemposRedactar, 0.5), p95: percentil(tiemposRedactar, 0.95) },
+    rechazos, otrosErrores,
+  })}`);
+}
+
+function percentil(tiempos: number[], p: number) {
+  const ordenados = [...tiempos].sort((a, b) => a - b);
+  return Math.round(ordenados[Math.min(ordenados.length - 1, Math.floor(p * ordenados.length))]);
 }
 
 main().catch((error) => {
