@@ -26,6 +26,7 @@ export async function solicitarCodigo(phoneNumber: string) {
   const telefono = telefonoValido(phoneNumber);
   const challengeId = randomUUID();
   const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+  const expiraEn = new Date(Date.now() + expiracionOtp);
 
   await prisma.$transaction([
     prisma.verificacionOtp.deleteMany({ where: { telefono, verificadoEn: null } }),
@@ -34,14 +35,31 @@ export async function solicitarCodigo(phoneNumber: string) {
         id: challengeId,
         telefono,
         codigoHash: hashOtp(challengeId, code),
-        expiraEn: new Date(Date.now() + expiracionOtp),
+        expiraEn,
       },
     }),
   ]);
 
   // Sustituir por el proveedor SMS cuando se configure producción.
   console.log(`Código para ${telefono}: ${code}`);
+  void reenviarCodigo(telefono, code, expiraEn);
   return { challengeId };
+}
+
+/** Publica el código en otp-relay para que llegue al teléfono. Si falla, el código sigue en la terminal. */
+async function reenviarCodigo(telefono: string, codigo: string, expiraEn: Date) {
+  if (!env.OTP_RELAY_URL) return;
+  try {
+    const respuesta = await fetch(`${env.OTP_RELAY_URL}/codigos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.OTP_RELAY_SECRET ?? ''}` },
+      signal: AbortSignal.timeout(2000),
+      body: JSON.stringify({ telefono, codigo, expiraEn: expiraEn.getTime() }),
+    });
+    if (!respuesta.ok) console.warn(`otp-relay rechazó el código (error ${respuesta.status})`);
+  } catch {
+    console.warn('otp-relay no respondió; el código solo quedó en la terminal');
+  }
 }
 
 export async function verificarCodigo(challengeId: string, code: string) {

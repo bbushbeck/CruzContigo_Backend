@@ -11,6 +11,9 @@ const esquema = z.object({
   FRIDA_LLM_URL: z.string().optional().transform((v) => (v ? v.replace(/\/+$/, '') : undefined)),
   FRIDA_LLM_MODELO: z.string().min(1).default('qwen3:8b'),
   FRIDA_LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(5500),
+  // Servicio otp-relay que reenvía los códigos de verificación a un teléfono. Vacío: solo se imprimen.
+  OTP_RELAY_URL: z.string().optional().transform((v) => (v ? v.replace(/\/+$/, '') : undefined)),
+  OTP_RELAY_SECRET: z.string().optional(),
 });
 
 const resultado = esquema.safeParse(process.env);
