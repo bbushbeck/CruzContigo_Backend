@@ -35,6 +35,7 @@ describe('Recordatorios: acceso a avisos compartidos y personales', () => {
           sesiones: { create: {
             plataforma: 'ios',
             refreshTokenHash: createHash('sha256').update(usuario.token).digest('hex'),
+            ultimoAcceso: new Date(),
           } },
         },
       });

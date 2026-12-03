@@ -50,7 +50,10 @@ describe('Red de cuidado: invitaciones, contactos y diario (HU-17, HU-26, RF-15,
       const u = usuarios[n];
       await prisma.usuario.create({ data: { id: u.id, telefono: `+52${u.digitos}`, nombre: n } });
       await prisma.sesionDispositivo.create({
-        data: { usuarioId: u.id, plataforma: 'ios', refreshTokenHash: createHash('sha256').update(u.token).digest('hex') },
+        data: {
+          usuarioId: u.id, plataforma: 'ios', refreshTokenHash: createHash('sha256').update(u.token).digest('hex'),
+          ultimoAcceso: new Date(),
+        },
       });
     }
     const { crearApp } = await import('../src/app');

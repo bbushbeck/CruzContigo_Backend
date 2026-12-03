@@ -54,7 +54,10 @@ describe('Accesos a la ficha: autorización, revocación y profesionales (HU-08,
       const u = usuarios[n];
       await prisma.usuario.create({ data: { id: u.id, telefono: `+52${u.digitos}`, nombre: n } });
       const sesion = await prisma.sesionDispositivo.create({
-        data: { usuarioId: u.id, plataforma: 'ios', refreshTokenHash: createHash('sha256').update(u.token).digest('hex') },
+        data: {
+          usuarioId: u.id, plataforma: 'ios', refreshTokenHash: createHash('sha256').update(u.token).digest('hex'),
+          ultimoAcceso: new Date(),
+        },
       });
       sesiones[n] = sesion.id;
     }
