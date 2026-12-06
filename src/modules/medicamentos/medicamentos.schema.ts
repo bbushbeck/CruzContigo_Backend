@@ -19,6 +19,7 @@ export const medicamentoSchema = z.object({
   indication: z.string().trim().refine((valor) => Buffer.byteLength(valor, 'utf8') <= 65535,
     'La indicación excede el tamaño permitido').nullish(),
   frequency: textoOpcional(60),
+  scheduleTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Usa una hora HH:mm de 24 h').nullish(),
   startDate: fecha,
   endDate: fecha.nullish(),
   stock: decimal.nullish(),
