@@ -3,7 +3,12 @@ import type { Request } from 'express';
 import { prisma } from '../../database/cliente';
 import { HttpError } from './http-error';
 
-export type Sesion = { usuarioId: string; sesionId: string };
+export type Sesion = { usuarioId: string; sesionId: string; dispositivo: string | null };
+
+export function dispositivoDe(req: Request): string | null {
+  const texto = (req.header('x-dispositivo') || req.header('user-agent') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  return texto ? texto.slice(0, 80) : null;
+}
 
 export async function sesionAutenticada(req: Request): Promise<Sesion | undefined> {
   const [tipo, token] = (req.header('authorization') ?? '').split(' ');
@@ -17,7 +22,7 @@ export async function sesionAutenticada(req: Request): Promise<Sesion | undefine
   });
 
   if (!sesion) throw new HttpError(401, 'Sesión inválida o vencida');
-  return { usuarioId: sesion.usuarioId, sesionId: sesion.id };
+  return { usuarioId: sesion.usuarioId, sesionId: sesion.id, dispositivo: dispositivoDe(req) };
 }
 
 export async function usuarioAutenticado(req: Request): Promise<string | undefined> {
