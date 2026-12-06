@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { requerirUsuario } from '../../common/utils/autenticacion';
+import { requerirAcceso } from '../../common/utils/permisos';
 import { idSchema } from '../personas/personas.schema';
 import { medicamentoSchema } from './medicamentos.schema';
 import * as medicamentos from './medicamentos.service';
@@ -6,23 +8,32 @@ import * as medicamentos from './medicamentos.service';
 export const medicamentosRouter = Router({ mergeParams: true });
 
 medicamentosRouter.get<{ id: string }>('/', async (req, res) => {
-  res.json(await medicamentos.listar(idSchema.parse(req.params.id)));
+  const usuarioId = await requerirUsuario(req);
+  const personaId = idSchema.parse(req.params.id);
+  await requerirAcceso(personaId, usuarioId);
+  res.json(await medicamentos.listar(personaId));
 });
 
 medicamentosRouter.post<{ id: string }>('/', async (req, res) => {
-  res.status(201).json(await medicamentos.crear(
-    idSchema.parse(req.params.id), medicamentoSchema.parse(req.body),
-  ));
+  const usuarioId = await requerirUsuario(req);
+  const personaId = idSchema.parse(req.params.id);
+  await requerirAcceso(personaId, usuarioId, { edicion: true });
+  res.status(201).json(await medicamentos.crear(personaId, medicamentoSchema.parse(req.body)));
 });
 
 medicamentosRouter.put<{ id: string; medicamentoId: string }>('/:medicamentoId', async (req, res) => {
+  const usuarioId = await requerirUsuario(req);
+  const personaId = idSchema.parse(req.params.id);
+  await requerirAcceso(personaId, usuarioId, { edicion: true });
   res.json(await medicamentos.actualizar(
-    idSchema.parse(req.params.id), idSchema.parse(req.params.medicamentoId),
-    medicamentoSchema.parse(req.body),
+    personaId, idSchema.parse(req.params.medicamentoId), medicamentoSchema.parse(req.body),
   ));
 });
 
 medicamentosRouter.delete<{ id: string; medicamentoId: string }>('/:medicamentoId', async (req, res) => {
-  await medicamentos.eliminar(idSchema.parse(req.params.id), idSchema.parse(req.params.medicamentoId));
+  const usuarioId = await requerirUsuario(req);
+  const personaId = idSchema.parse(req.params.id);
+  await requerirAcceso(personaId, usuarioId, { edicion: true });
+  await medicamentos.eliminar(personaId, idSchema.parse(req.params.medicamentoId));
   res.status(204).end();
 });
