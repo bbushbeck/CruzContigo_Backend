@@ -16,6 +16,10 @@ export const manejadorErrores: ErrorRequestHandler = (err, _req, res, _next) => 
     res.status(err.status).json({ error: err.message });
     return;
   }
+  if (err?.type === 'entity.too.large') {
+    res.status(413).json({ error: 'El contenido enviado es demasiado grande' });
+    return;
+  }
   if (err?.type === 'entity.parse.failed') {
     res.status(400).json({ error: 'JSON mal formado' });
     return;

@@ -1,4 +1,5 @@
 import express from 'express';
+import { env } from './config/env';
 import { manejadorErrores, rutaNoEncontrada } from './common/filters/errores';
 import { accesosRouter } from './modules/accesos/accesos.routes';
 import { authRouter } from './modules/auth/auth.routes';
@@ -17,6 +18,7 @@ export function crearApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  app.set('trust proxy', env.TRUST_PROXY);
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/salud', (_req, res) => {
