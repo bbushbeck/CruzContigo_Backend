@@ -16,6 +16,10 @@
     "test:accesos": "tsx --test test/accesos.integration.test.ts",
     "test:red": "tsx --test test/red.integration.test.ts",
     "test:sesiones": "tsx --test test/sesiones.integration.test.ts",
+    "test:horarios": "tsx --test test/horarios.test.ts",
+    "test:tomas": "tsx --test test/tomas.integration.test.ts",
+    "test:tareas": "tsx --test test/tareas.integration.test.ts",
+    "test:alertas": "tsx --test test/alertas.integration.test.ts",
     "test:personas": "tsx --test test/personas.integration.test.ts",
     "test:salud": "tsx --test test/registros-salud.integration.test.ts"
   },
