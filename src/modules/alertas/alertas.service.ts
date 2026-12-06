@@ -1,5 +1,6 @@
 import type { AlertaAyuda } from '@prisma/client';
 import { prisma } from '../../database/cliente';
+import { HttpError } from '../../common/utils/http-error';
 import { isoSinMilisegundos } from '../../common/utils/fechas';
 import { miembroVigente, requerirAcceso } from '../../common/utils/permisos';
 import { telefonoEnmascarado, usuariosPorId } from '../accesos/accesos.service';
@@ -58,4 +59,27 @@ export async function crear(personaId: string, usuarioId: string, datos: AlertaD
     where: { personaId, ...miembroVigente(), rol: { not: 'profesional' }, usuarioId: { not: usuarioId } },
   });
   return { alerta: (await respuestas([alerta], usuarioId))[0], notificados };
+}
+
+export async function listar(personaId: string, usuarioId: string) {
+  await requerirAcceso(personaId, usuarioId);
+  const alertas = await prisma.alertaAyuda.findMany({
+    where: { personaId },
+    orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
+    take: 100,
+  });
+  return respuestas(alertas, usuarioId);
+}
+
+export async function atender(personaId: string, usuarioId: string, alertaId: string) {
+  await requerirAcceso(personaId, usuarioId);
+  const { count } = await prisma.alertaAyuda.updateMany({
+    where: { id: alertaId, personaId, estado: 'enviada' },
+    data: { estado: 'atendida', atendidaPor: usuarioId, atendidaEn: new Date() },
+  });
+  const alerta = await prisma.alertaAyuda.findFirst({ where: { id: alertaId, personaId } });
+  if (!alerta) throw new HttpError(404, 'Alerta no encontrada para esta persona');
+  const [respuesta] = await respuestas([alerta], usuarioId);
+  if (!count) throw new HttpError(409, `Esta alerta ya la atendió ${respuesta.atendidaPor ?? 'alguien de la red'}`);
+  return respuesta;
 }

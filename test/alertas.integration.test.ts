@@ -110,4 +110,26 @@ describe('Solicitudes de ayuda avisadas a la red (HU-15, RF-27)', () => {
     const avisosAjeno = (await request('/avisos', 'GET', undefined, 'ajeno')).data;
     assert.equal(avisosAjeno.length, 0);
   });
+
+  it('muestra el historial con fecha, quién pidió ayuda, estado y quién la atendió (RF-29)', async () => {
+    const historial = await request(base, 'GET', undefined, 'hijo');
+    assert.equal(historial.status, 200);
+    assert.equal(historial.data.length, 2);
+    assert.equal(historial.data[0].creadaPor, 'titular');
+    assert.ok(historial.data.every((a: { estado: string; creadaEn: string }) => a.estado === 'enviada' && a.creadaEn));
+    assert.equal((await request(base, 'GET', undefined, 'ajeno')).status, 403);
+
+    const alertaId = historial.data[0].id;
+    const atendida = await request(`${base}/${alertaId}/atender`, 'PUT', undefined, 'hijo');
+    assert.equal(atendida.status, 200);
+    assert.equal(atendida.data.estado, 'atendida');
+    assert.equal(atendida.data.atendidaPor, 'hijo');
+    const repetida = await request(`${base}/${alertaId}/atender`, 'PUT', undefined, 'hija');
+    assert.equal(repetida.status, 409);
+    assert.match(repetida.data.error, /hijo/);
+    assert.equal((await request(`${base}/${alertaId}/atender`, 'PUT', undefined, 'ajeno')).status, 403);
+
+    const avisos = (await request('/avisos', 'GET', undefined, 'hija')).data;
+    assert.equal(avisos.some((a: { id: string }) => a.id === `alerta-${alertaId}`), false);
+  });
 });

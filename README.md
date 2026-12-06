@@ -234,3 +234,10 @@ manda si la persona activó compartirla. La respuesta indica cuántos integrante
 serán avisados. Los demás integrantes la reciben en `/avisos` como
 `alerta_ayuda` durante 24 horas mientras nadie la atienda. Ejecuta
 `src/database/prisma/sql/hu15-alertas-ayuda.sql` en Aiven.
+
+## Historial de alertas (RF-29)
+
+| Método | Ruta | Resultado |
+|---|---|---|
+| GET | `/familiares/:id/alertas` | Últimas 100 solicitudes de ayuda con fecha, quién la pidió, destino, ubicación, estado y quién la atendió |
+| PUT | `/familiares/:id/alertas/:alertaId/atender` | Marca la alerta como atendida por la cuenta; 409 si alguien ya la atendió |
