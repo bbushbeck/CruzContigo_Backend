@@ -2,7 +2,7 @@ import type { CitaMedica } from '@prisma/client';
 import { prisma } from '../../database/cliente';
 import { HttpError } from '../../common/utils/http-error';
 import { isoSinMilisegundos } from '../../common/utils/fechas';
-import * as personas from '../personas/personas.service';
+import { requerirAcceso } from '../../common/utils/permisos';
 import type { CitaDto } from './citas.schema';
 
 function aRespuesta(cita: CitaMedica) {
@@ -27,8 +27,8 @@ function datosParaDB(datos: CitaDto) {
   };
 }
 
-export async function listar(personaId: string) {
-  await personas.obtener(personaId);
+export async function listar(personaId: string, usuarioId: string) {
+  await requerirAcceso(personaId, usuarioId);
   const citas = await prisma.citaMedica.findMany({
     where: { personaId },
     orderBy: [{ fechaHora: 'asc' }, { id: 'asc' }],
@@ -37,15 +37,15 @@ export async function listar(personaId: string) {
 }
 
 export async function crear(usuarioId: string, personaId: string, datos: CitaDto) {
-  await personas.obtener(personaId);
+  await requerirAcceso(personaId, usuarioId, { edicion: true });
   const cita = await prisma.citaMedica.create({
     data: { ...datosParaDB(datos), personaId, creadoPor: usuarioId },
   });
   return aRespuesta(cita);
 }
 
-export async function actualizar(personaId: string, citaId: string, datos: CitaDto) {
-  await personas.obtener(personaId);
+export async function actualizar(usuarioId: string, personaId: string, citaId: string, datos: CitaDto) {
+  await requerirAcceso(personaId, usuarioId, { edicion: true });
   const resultado = await prisma.citaMedica.updateMany({
     where: { id: citaId, personaId },
     data: datosParaDB(datos),

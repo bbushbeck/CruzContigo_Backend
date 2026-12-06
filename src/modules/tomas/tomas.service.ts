@@ -2,6 +2,7 @@ import { Prisma, type EstadoToma, type RegistroToma } from '@prisma/client';
 import { prisma } from '../../database/cliente';
 import { HttpError } from '../../common/utils/http-error';
 import { isoSinMilisegundos } from '../../common/utils/fechas';
+import { requerirAcceso } from '../../common/utils/permisos';
 
 type RegistroConAutor = RegistroToma & { registrador: { nombre: string } | null };
 
@@ -23,7 +24,8 @@ async function medicamentoDeFamiliar(personaId: string, medicamentoId: string) {
   return medicamento;
 }
 
-export async function historial(personaId: string, medicamentoId: string) {
+export async function historial(usuarioId: string, personaId: string, medicamentoId: string) {
+  await requerirAcceso(personaId, usuarioId, { ficha: true });
   await medicamentoDeFamiliar(personaId, medicamentoId);
   const registros = await prisma.registroToma.findMany({
     where: { medicamentoId },
@@ -41,6 +43,8 @@ export async function registrar(
   estado: EstadoToma,
   programadaPara?: Date,
 ) {
+  const miembro = await requerirAcceso(personaId, usuarioId, { ficha: true });
+  if (miembro.rol === 'solo_lectura') throw new HttpError(403, 'Tu rol no permite registrar tomas');
   await medicamentoDeFamiliar(personaId, medicamentoId);
   try {
     const registro = await prisma.registroToma.create({

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import type { Server } from 'node:http';
 
@@ -23,6 +23,10 @@ describe('Medicamentos: API y persistencia MySQL', () => {
   const personaId = randomUUID();
   const otraPersonaId = randomUUID();
   const medicamentoId = randomUUID();
+  const usuarioId = randomUUID();
+  const ajenoId = randomUUID();
+  const token = randomBytes(32).toString('base64url');
+  const tokenAjeno = randomBytes(32).toString('base64url');
   const path = (persona = personaId) => `/familiares/${persona}/medicamentos`;
   const medicamento = {
     id: medicamentoId, recipientID: personaId, name: 'Medicamento de prueba',
@@ -31,10 +35,10 @@ describe('Medicamentos: API y persistencia MySQL', () => {
     indication: null, stock: '20.25', refillThresholdDays: 5,
   };
 
-  async function request(path: string, method = 'GET', body?: unknown) {
+  async function request(path: string, method = 'GET', body?: unknown, sesion: string | null = token) {
     const response = await fetch(baseURL + path, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(sesion ? { Authorization: `Bearer ${sesion}` } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const data = response.status === 204 ? null : await response.json();
@@ -43,6 +47,12 @@ describe('Medicamentos: API y persistencia MySQL', () => {
 
   before(async () => {
     prisma = (await import('../src/database/cliente')).prisma;
+    for (const [id, valor] of [[usuarioId, token], [ajenoId, tokenAjeno]]) {
+      await prisma.usuario.create({ data: { id, telefono: `+52${randomInt(1_000_000_000, 2_000_000_000)}` } });
+      await prisma.sesionDispositivo.create({
+        data: { usuarioId: id, plataforma: 'ios', refreshTokenHash: createHash('sha256').update(valor).digest('hex'), ultimoAcceso: new Date() },
+      });
+    }
     const { crearApp } = await import('../src/app');
     server = crearApp().listen(0, '127.0.0.1');
     await new Promise<void>((resolve, reject) => {
@@ -63,11 +73,27 @@ describe('Medicamentos: API y persistencia MySQL', () => {
 
   after(async () => {
     try {
-      if (prisma) await prisma.personaCuidada.deleteMany({ where: { id: { in: [personaId, otraPersonaId] } } });
+      if (prisma) {
+        await prisma.personaCuidada.deleteMany({ where: { id: { in: [personaId, otraPersonaId] } } });
+        await prisma.usuario.deleteMany({ where: { id: { in: [usuarioId, ajenoId] } } });
+      }
     } finally {
       if (server) await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
       if (prisma) await prisma.$disconnect();
     }
+  });
+
+  it('exige sesión y pertenecer a la red de la persona', async () => {
+    assert.equal((await request(path(), 'GET', undefined, null)).status, 401);
+    assert.equal((await request(path(), 'POST', medicamento, null)).status, 401);
+    assert.equal((await request(path(), 'GET', undefined, tokenAjeno)).status, 403);
+    assert.equal((await request(path(), 'POST', medicamento, tokenAjeno)).status, 403);
+    assert.equal((await request(`/familiares/${personaId}`, 'GET', undefined, tokenAjeno)).status, 403);
+    assert.equal((await request(`/familiares/${personaId}`, 'DELETE', undefined, tokenAjeno)).status, 403);
+    assert.equal((await request(`/familiares/${personaId}`, 'DELETE', undefined, null)).status, 401);
+    assert.equal((await request('/familiares', 'GET', undefined, null)).status, 401);
+    const ajenos = await request('/familiares', 'GET', undefined, tokenAjeno);
+    assert.equal(ajenos.data.some((p: { id: string }) => p.id === personaId), false);
   });
 
   it('registra y persiste el medicamento con el contrato de iOS', async () => {
@@ -105,7 +131,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
       assert.equal((await request(path(), 'POST', { ...medicamento, ...changes })).status, 400);
     }
     assert.equal((await request(path(), 'POST', medicamento)).status, 409);
-    assert.equal((await request(path(randomUUID()))).status, 404);
+    assert.equal((await request(path(randomUUID()))).status, 403);
     assert.equal((await request('/familiares/no-uuid/medicamentos')).status, 400);
     assert.equal((await request(`${path()}/no-uuid`, 'DELETE')).status, 400);
   });
@@ -155,7 +181,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
     assert.equal((await request(path(), 'POST', medicamento)).status, 201);
     assert.equal((await request(`/familiares/${personaId}`, 'DELETE')).status, 204);
     assert.equal(await prisma.medicamento.count({ where: { personaId } }), 0);
-    assert.equal((await request(path())).status, 404);
-    assert.equal((await request(path(), 'POST', medicamento)).status, 404);
+    assert.equal((await request(path())).status, 403);
+    assert.equal((await request(path(), 'POST', medicamento)).status, 403);
   });
 });

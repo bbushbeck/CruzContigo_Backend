@@ -44,7 +44,7 @@ La API queda en `http://localhost:3000`.
 | GET | `/familiares/:id/ficha-medica` | Ficha médica de una persona (404 sin cuerpo si aún no tiene) |
 | PUT | `/familiares/:id/ficha-medica` | Crea o reemplaza la ficha médica |
 
-Encabezado opcional `X-Usuario-Id`: al crear, vincula a la persona con ese usuario en `miembro_red` (con su parentesco); al listar, devuelve solo las personas de ese usuario. Se reemplazará por la autenticación.
+Todas las rutas de `/familiares` requieren `Authorization: Bearer`. Al crear, la persona queda vinculada a quien la registra como administrador de su red; al listar y consultar solo aparecen las personas de las que el usuario forma parte. Eliminar a una persona solo lo puede hacer su titular o quien administra su red. Medicamentos, tomas y citas exigen pertenecer a la red; crear o editar exige un rol con permiso de edición.
 
 Ejemplo de cuerpo para `POST /familiares`:
 
@@ -72,7 +72,7 @@ Ejemplo de cuerpo para `PUT /familiares/:id/ficha-medica` (las alergias y enferm
 }
 ```
 
-`tipoSanguineo` acepta `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-` o `desconocido`. Al guardar, `X-Usuario-Id` se registra como quien actualizó la ficha.
+`tipoSanguineo` acepta `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-` o `desconocido`. Al guardar, el usuario de la sesión se registra como quien actualizó la ficha.
 
 ## Accesos a la ficha (HU-08, HU-16)
 

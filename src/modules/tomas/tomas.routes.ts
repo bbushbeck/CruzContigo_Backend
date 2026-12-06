@@ -12,8 +12,8 @@ const registroSchema = z.object({
 export const tomasRouter = Router({ mergeParams: true });
 
 tomasRouter.get<{ id: string; medicamentoId: string }>('/', async (req, res) => {
-  await usuarioDeSesion(req.header('authorization'));
-  res.json(await tomas.historial(idSchema.parse(req.params.id), idSchema.parse(req.params.medicamentoId)));
+  const usuarioId = await usuarioDeSesion(req.header('authorization'));
+  res.json(await tomas.historial(usuarioId, idSchema.parse(req.params.id), idSchema.parse(req.params.medicamentoId)));
 });
 
 tomasRouter.post<{ id: string; medicamentoId: string }>('/', async (req, res) => {

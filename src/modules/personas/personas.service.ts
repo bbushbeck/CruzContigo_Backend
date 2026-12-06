@@ -43,15 +43,15 @@ function aRespuesta(persona: PersonaConMiembros, usuarioId?: string) {
   };
 }
 
-export async function listar(usuarioId?: string) {
+export async function listar(usuarioId: string) {
   const personas = await prisma.personaCuidada.findMany({
     where: {
       NOT: { nombre: { startsWith: MARCA_ELIMINADO } },
-      ...(usuarioId ? { miembros: { some: {
+      miembros: { some: {
         usuarioId,
         estado: { in: ['activo', 'invitado'] },
         OR: [{ venceEn: null }, { venceEn: { gt: new Date() } }],
-      } } } : {}),
+      } },
     },
     include: conMiembros,
     orderBy: { creadoEn: 'asc' },
@@ -59,7 +59,7 @@ export async function listar(usuarioId?: string) {
   return personas.map((p) => aRespuesta(p, usuarioId));
 }
 
-export async function obtener(id: string, usuarioId?: string) {
+export async function obtener(id: string, usuarioId: string) {
   const persona = await prisma.personaCuidada.findFirst({
     where: { id, NOT: { nombre: { startsWith: MARCA_ELIMINADO } } },
     include: conMiembros,
@@ -68,7 +68,7 @@ export async function obtener(id: string, usuarioId?: string) {
   return aRespuesta(persona, usuarioId);
 }
 
-export async function crear(datos: CrearPersonaDto, usuarioId?: string) {
+export async function crear(datos: CrearPersonaDto, usuarioId: string) {
   try {
     const persona = await prisma.personaCuidada.create({
       data: {
@@ -77,15 +77,12 @@ export async function crear(datos: CrearPersonaDto, usuarioId?: string) {
         fechaNacimiento: soloFecha(datos.fechaNacimiento),
         telefono: datos.telefono ?? null,
         tipoCuidado: tiposCuidadoApp[datos.tipoCuidado],
-        creadoPor: usuarioId ?? null,
-        ...(usuarioId
-          ? { miembros: { create: { usuarioId, rol: 'administrador', relacion: datos.parentesco, estado: 'activo' } } }
-          : {}),
+        creadoPor: usuarioId,
+        miembros: { create: { usuarioId, rol: 'administrador', relacion: datos.parentesco, estado: 'activo' } },
       },
       include: conMiembros,
     });
-    const respuesta = aRespuesta(persona, usuarioId);
-    return usuarioId ? respuesta : { ...respuesta, parentesco: datos.parentesco };
+    return aRespuesta(persona, usuarioId);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2002') throw new HttpError(409, 'Ya existe una persona con ese identificador');
