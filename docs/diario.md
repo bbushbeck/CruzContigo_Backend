@@ -1,9 +1,5 @@
 # Diario de cuidado — DOC-09
 
-Base de desarrollo: `http://localhost:3000`. Los UUID y datos de los ejemplos son ficticios; las respuestas son ilustrativas, no resultados de ejecución.
-
-## Contrato común
-
 Se requiere `Authorization: Bearer <token>` de sesión válido. Usar `Accept: application/json` y, para POST/PUT, `Content-Type: application/json`. Los identificadores de ruta son UUID. GET y DELETE no requieren cuerpo.
 
 Categorias obligatorias: alimentación, sueño, ánimo, incidencia, otro. 
