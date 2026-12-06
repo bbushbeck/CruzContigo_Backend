@@ -209,6 +209,11 @@ alcanzan las existencias según el número de horarios diarios. Cuando
 `daysLeft` es menor o igual que `refillThresholdDays`, `/avisos` incluye un
 aviso de tipo `resurtido` para la red.
 
+El descuento lo hace la API. Ejecuta
+`src/database/prisma/sql/hu21-inventario.sql` en Aiven para quitar el trigger
+`trg_toma_descuenta_inventario`, que restaba la dosis en miligramos y duplicaría
+el descuento.
+
 ## Tareas y turnos (HU-26, RF-12)
 
 | Método | Ruta | Resultado |
