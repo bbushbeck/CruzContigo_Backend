@@ -1,4 +1,4 @@
-# Recordatorios — DOC-09
+# Recordatorios
 Se requiere `Authorization: Bearer <token>` de sesión válido. Usar `Accept: application/json` y, para POST/PUT, `Content-Type: application/json`. Los identificadores de ruta son UUID. GET y DELETE no requieren cuerpo.
 
 familiarID UUID, titulo de 1–120 caracteres, fecha ISO 8601 con zona (año UTC 1000–9999), completado booleano opcional (false por defecto). Las respuestas usan UTC sin milisegundos. Solo avisos de una ocurrencia; las notificaciones locales se programan en iOS.
