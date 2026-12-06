@@ -51,7 +51,7 @@ describe('Ficha médica: API, validación y permisos', () => {
         [adminId, tokens.admin], [lecturaId, tokens.lectura], [externoId, tokens.externo],
       ].map(([usuarioId, token]) => ({
         usuarioId, plataforma: 'ios' as const,
-        refreshTokenHash: createHash('sha256').update(token).digest('hex'),
+        refreshTokenHash: createHash('sha256').update(token).digest('hex'), ultimoAcceso: new Date(),
       })),
     });
     const { crearApp } = await import('../src/app');
