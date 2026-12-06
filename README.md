@@ -17,6 +17,9 @@ de ejemplo, los códigos de error y quién puede usar cada endpoint.
 - [Accesos a la ficha](docs/accesos.md): `/familiares/:id/accesos`
 - [Contactos de emergencia](docs/contactos.md): `/familiares/:id/contactos`
 - [Medicamentos y tomas](docs/medicamentos.md): `/familiares/:id/medicamentos` y `/familiares/:id/medicamentos/:medicamentoId/tomas`
+- [Ficha médica](docs/ficha-medica.md): `/familiares/:id/ficha-medica`
+- [Recordatorios](docs/recordatorios.md): `/recordatorios`
+- [Diario de cuidado](docs/diario.md): `/familiares/:id/diario`
 
 ## Requisitos
 
