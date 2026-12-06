@@ -1,3 +1,5 @@
+RENAME TABLE `tarea_cuidado` TO `tarea_cuidado_legacy`;
+
 CREATE TABLE IF NOT EXISTS `tarea_cuidado` (
   `id` CHAR(36) NOT NULL,
   `persona_id` CHAR(36) NOT NULL,

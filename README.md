@@ -227,7 +227,9 @@ el descuento.
 Un turno necesita `inicio` y `fin`. El responsable debe ser un integrante
 vigente de la red. Un acceso temporal solo ve las tareas que tiene asignadas,
 no ve la ficha médica ni las citas salvo permiso explícito, y pierde el acceso
-al vencer. Ejecuta `src/database/prisma/sql/hu26-tareas-turnos.sql` en Aiven.
+al vencer. Ejecuta `src/database/prisma/sql/hu26-tareas-turnos.sql` en Aiven:
+renombra la tabla `tarea_cuidado` original, vacía y con otra estructura, a
+`tarea_cuidado_legacy` y crea la nueva.
 
 ## Solicitudes de ayuda (HU-15, RF-27)
 
