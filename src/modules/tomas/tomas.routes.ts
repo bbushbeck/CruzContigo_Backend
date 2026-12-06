@@ -16,6 +16,11 @@ tomasRouter.get<{ id: string; medicamentoId: string }>('/', async (req, res) => 
   res.json(await tomas.historial(usuarioId, idSchema.parse(req.params.id), idSchema.parse(req.params.medicamentoId)));
 });
 
+tomasRouter.get<{ id: string; medicamentoId: string }>('/hoy', async (req, res) => {
+  const usuarioId = await requerirUsuario(req);
+  res.json(await tomas.hoy(usuarioId, idSchema.parse(req.params.id), idSchema.parse(req.params.medicamentoId)));
+});
+
 tomasRouter.post<{ id: string; medicamentoId: string }>('/', async (req, res) => {
   const usuarioId = await requerirUsuario(req);
   const datos = registroSchema.parse(req.body);

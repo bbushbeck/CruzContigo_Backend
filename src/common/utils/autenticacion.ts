@@ -31,7 +31,8 @@ export async function sesionAutenticada(req: Request): Promise<Sesion | undefine
   const dispositivo = dispositivoDe(req);
   const cambios: { nombreDispositivo?: string; ultimoAcceso?: Date } = {};
   if (!sesion.nombreDispositivo && dispositivo) cambios.nombreDispositivo = dispositivo;
-  if (!sesion.ultimoAcceso || ahora.getTime() - sesion.ultimoAcceso.getTime() > 60_000) cambios.ultimoAcceso = ahora;
+  const pasiva = req.header('x-actividad')?.toLowerCase() === 'pasiva';
+  if (!pasiva && (!sesion.ultimoAcceso || ahora.getTime() - sesion.ultimoAcceso.getTime() > 60_000)) cambios.ultimoAcceso = ahora;
   if (Object.keys(cambios).length) await prisma.sesionDispositivo.update({ where: { id: sesion.id }, data: cambios });
   return { usuarioId: sesion.usuarioId, sesionId: sesion.id, dispositivo };
 }

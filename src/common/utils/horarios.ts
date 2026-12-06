@@ -74,6 +74,11 @@ export function instanteLocal(fecha: string, hora: string, zona: string) {
   return new Date(local - desfaseMs(new Date(aproximado), zona));
 }
 
+export function horaLocal(instante: Date, zona: string) {
+  const p = partesEnZona(instante, zona);
+  return `${String(p.hora).padStart(2, '0')}:${String(p.minuto).padStart(2, '0')}`;
+}
+
 export function sumarDias(fecha: string, dias: number) {
   return new Date(Date.parse(`${fecha}T00:00:00Z`) + dias * DIA_MS).toISOString().slice(0, 10);
 }
