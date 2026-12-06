@@ -44,7 +44,7 @@ export async function solicitarCodigo(phoneNumber: string) {
   return { challengeId };
 }
 
-export async function verificarCodigo(challengeId: string, code: string) {
+export async function verificarCodigo(challengeId: string, code: string, dispositivo: string | null = null) {
   const otp = await prisma.verificacionOtp.findUnique({ where: { id: challengeId } });
   if (!otp || otp.verificadoEn || otp.expiraEn <= new Date() || otp.intentos >= 5) {
     throw new HttpError(400, 'Código inválido o expirado');
@@ -69,6 +69,7 @@ export async function verificarCodigo(challengeId: string, code: string) {
       data: {
         usuarioId: usuario.id,
         plataforma: 'ios',
+        nombreDispositivo: dispositivo,
         refreshTokenHash: hashToken(token),
         ultimoAcceso: new Date(),
       },

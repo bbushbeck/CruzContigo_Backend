@@ -18,11 +18,17 @@ export async function sesionAutenticada(req: Request): Promise<Sesion | undefine
   const refreshTokenHash = createHash('sha256').update(token).digest('hex');
   const sesion = await prisma.sesionDispositivo.findFirst({
     where: { refreshTokenHash, revocadaEn: null, usuario: { eliminadoEn: null } },
-    select: { id: true, usuarioId: true },
+    select: { id: true, usuarioId: true, nombreDispositivo: true, ultimoAcceso: true },
   });
 
   if (!sesion) throw new HttpError(401, 'Sesión inválida o vencida');
-  return { usuarioId: sesion.usuarioId, sesionId: sesion.id, dispositivo: dispositivoDe(req) };
+  const dispositivo = dispositivoDe(req);
+  const ahora = new Date();
+  const cambios: { nombreDispositivo?: string; ultimoAcceso?: Date } = {};
+  if (!sesion.nombreDispositivo && dispositivo) cambios.nombreDispositivo = dispositivo;
+  if (!sesion.ultimoAcceso || ahora.getTime() - sesion.ultimoAcceso.getTime() > 60_000) cambios.ultimoAcceso = ahora;
+  if (Object.keys(cambios).length) await prisma.sesionDispositivo.update({ where: { id: sesion.id }, data: cambios });
+  return { usuarioId: sesion.usuarioId, sesionId: sesion.id, dispositivo };
 }
 
 export async function usuarioAutenticado(req: Request): Promise<string | undefined> {
