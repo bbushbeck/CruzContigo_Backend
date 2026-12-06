@@ -1,4 +1,4 @@
-# Diario de cuidado — DOC-09
+# Diario de cuidado
 
 Se requiere `Authorization: Bearer <token>` de sesión válido. Usar `Accept: application/json` y, para POST/PUT, `Content-Type: application/json`. Los identificadores de ruta son UUID. GET y DELETE no requieren cuerpo.
 
