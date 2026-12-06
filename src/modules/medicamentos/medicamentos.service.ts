@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { prisma } from '../../database/cliente';
 import { HttpError } from '../../common/utils/http-error';
 import { requerirAcceso } from '../../common/utils/permisos';
-import { horariosATexto, horariosDesdeTexto } from '../../common/utils/horarios';
+import { diasRestantes, horariosATexto, horariosDesdeTexto } from '../../common/utils/horarios';
 import type { MedicamentoDto } from './medicamentos.schema';
 
 function aRespuesta(medicamento: Medicamento) {
@@ -24,6 +24,10 @@ function aRespuesta(medicamento: Medicamento) {
     stock: medicamento.existencias?.toFixed(2) ?? null,
     refillThresholdDays: medicamento.umbralResurtidoDias,
     missedMarginMinutes: medicamento.margenOmisionMin,
+    daysLeft: diasRestantes(
+      medicamento.existencias === null ? null : Number(medicamento.existencias),
+      horariosDesdeTexto(medicamento.horario).length,
+    ),
   };
 }
 

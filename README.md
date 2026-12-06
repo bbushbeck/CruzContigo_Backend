@@ -200,3 +200,11 @@ Ejecuta `src/database/prisma/sql/rf19-horarios-medicamento.sql` y
 Las consultas automáticas de la app (`/avisos` y la agenda de tomas) envían
 `X-Actividad: pasiva`: validan la sesión sin contarla como actividad, para que
 la expiración por 15 minutos de inactividad (RNF-01) siga aplicando.
+
+## Inventario y resurtido (HU-21)
+
+`stock` cuenta las dosis disponibles. Cada toma registrada como `tomada`
+descuenta una. La respuesta de medicamentos incluye `daysLeft`: los días que
+alcanzan las existencias según el número de horarios diarios. Cuando
+`daysLeft` es menor o igual que `refillThresholdDays`, `/avisos` incluye un
+aviso de tipo `resurtido` para la red.

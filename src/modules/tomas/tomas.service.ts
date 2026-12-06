@@ -100,6 +100,17 @@ async function tomaMasCercana(medicamento: Medicamento, ahora: Date) {
     Math.abs(i.getTime() - ahora.getTime()) < Math.abs(mejor.getTime() - ahora.getTime()) ? i : mejor);
 }
 
+async function descontarExistencias(tx: Prisma.TransactionClient, medicamentoId: string) {
+  await tx.medicamento.updateMany({
+    where: { id: medicamentoId, existencias: { gte: 1 } },
+    data: { existencias: { decrement: 1 } },
+  });
+  await tx.medicamento.updateMany({
+    where: { id: medicamentoId, existencias: { gt: 0, lt: 1 } },
+    data: { existencias: 0 },
+  });
+}
+
 function yaRegistrada(registro: RegistroConAutor, zona: string) {
   const quien = registro.registrador?.nombre || 'alguien de la red';
   const estado = registro.estado === 'tomada' ? 'tomada' : registro.estado === 'omitida' ? 'omitida' : 'pospuesta';
@@ -120,9 +131,13 @@ export async function registrar(
   const instante = programadaPara ?? await tomaMasCercana(medicamento, new Date());
 
   try {
-    const registro = await prisma.registroToma.create({
-      data: { medicamentoId, estado, programadaPara: instante, registradoPor: usuarioId },
-      include: conAutor,
+    const registro = await prisma.$transaction(async (tx) => {
+      const creado = await tx.registroToma.create({
+        data: { medicamentoId, estado, programadaPara: instante, registradoPor: usuarioId },
+        include: conAutor,
+      });
+      if (estado === 'tomada') await descontarExistencias(tx, medicamentoId);
+      return creado;
     });
     return aRespuesta(registro);
   } catch (error) {
@@ -136,11 +151,15 @@ export async function registrar(
   if (!existente) throw new HttpError(409, 'Esa toma ya fue registrada por alguien de la red');
   if (existente.estado !== 'pospuesta' || estado === 'pospuesta') throw yaRegistrada(existente, zona);
 
-  const { count } = await prisma.registroToma.updateMany({
-    where: { id: existente.id, estado: 'pospuesta' },
-    data: { estado, registradaEn: new Date(), registradoPor: usuarioId },
+  const { count, actual } = await prisma.$transaction(async (tx) => {
+    const cambio = await tx.registroToma.updateMany({
+      where: { id: existente.id, estado: 'pospuesta' },
+      data: { estado, registradaEn: new Date(), registradoPor: usuarioId },
+    });
+    if (cambio.count && estado === 'tomada') await descontarExistencias(tx, medicamentoId);
+    const registro = await tx.registroToma.findUniqueOrThrow({ where: { id: existente.id }, include: conAutor });
+    return { count: cambio.count, actual: registro };
   });
-  const actual = await prisma.registroToma.findUniqueOrThrow({ where: { id: existente.id }, include: conAutor });
   if (!count) throw yaRegistrada(actual, zona);
   return aRespuesta(actual);
 }

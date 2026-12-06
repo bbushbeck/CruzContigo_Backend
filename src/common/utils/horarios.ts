@@ -118,3 +118,12 @@ export function estadoDeToma(
   if (ahora.getTime() > referencia + margenMin * 60 * 1000) return 'sin_registrar';
   return registro ? 'pospuesta' : 'pendiente';
 }
+
+export function diasRestantes(existencias: number | null, tomasPorDia: number): number | null {
+  if (existencias === null || !Number.isFinite(existencias)) return null;
+  return Math.floor(Math.max(existencias, 0) / Math.max(tomasPorDia, 1));
+}
+
+export function requiereResurtido(dias: number | null, umbral: number) {
+  return dias !== null && dias <= umbral;
+}

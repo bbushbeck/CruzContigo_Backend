@@ -122,6 +122,24 @@ describe('Tomas compartidas por la red y avisos (HU-18, RF-22)', () => {
     assert.equal(completada.data.autor, 'admin');
   });
 
+  it('descuenta existencias con cada toma y avisa cuando hay que resurtir (HU-21)', async () => {
+    const ruta = `/familiares/${personaId}/medicamentos/${medicamentoId}`;
+    const actualizado = await request(ruta, 'PUT', {
+      id: medicamentoId, name: 'Metformina', dose: '850', unit: 'mg', startDate: ayer,
+      scheduleTimes: horarios, timeZone: 'UTC', missedMarginMinutes: 5, stock: '30', refillThresholdDays: 2,
+    }, 'admin');
+    assert.equal(actualizado.status, 200);
+    assert.equal(actualizado.data.daysLeft, 2);
+    const agenda = (await request(`${tomas}/hoy`, 'GET', undefined, 'admin')).data;
+    const libre = agenda.find((t: { estado: string }) => t.estado === 'pendiente' || t.estado === 'sin_registrar');
+    assert.ok(libre);
+    assert.equal((await request(tomas, 'POST', { estado: 'tomada', programadaPara: libre.programadaPara }, 'cocuidador')).status, 201);
+    const lista = (await request(`/familiares/${personaId}/medicamentos`, 'GET', undefined, 'admin')).data;
+    assert.equal(lista.find((m: { id: string }) => m.id === medicamentoId).stock, '29.00');
+    const avisos = (await request('/avisos', 'GET', undefined, 'cocuidador')).data;
+    assert.ok(avisos.some((a: { tipo: string; medicamentoID: string }) => a.tipo === 'resurtido' && a.medicamentoID === medicamentoId));
+  });
+
   it('avisa a la red de las tomas que nadie registró a tiempo', async () => {
     const avisos = await request('/avisos', 'GET', undefined, 'cocuidador');
     assert.equal(avisos.status, 200);

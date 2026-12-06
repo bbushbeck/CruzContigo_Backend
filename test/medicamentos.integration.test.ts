@@ -103,9 +103,9 @@ describe('Medicamentos: API y persistencia MySQL', () => {
     assert.deepEqual(await request(path()), { status: 200, data: [] });
     const result = await request(path(), 'POST', medicamento);
     assert.equal(result.status, 201);
-    assert.deepEqual(result.data, medicamento);
+    assert.deepEqual(result.data, { ...medicamento, daysLeft: 10 });
     assert.equal((await prisma.medicamento.findUniqueOrThrow({ where: { id: medicamentoId } })).nombre, medicamento.name);
-    assert.deepEqual((await request(path())).data, [medicamento]);
+    assert.deepEqual((await request(path())).data, [{ ...medicamento, daysLeft: 10 }]);
   });
 
   it('separa familiares y rechaza modificar o eliminar un medicamento ajeno', async () => {
@@ -152,7 +152,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
 
   it('edita una dosis decimal y permite finalizar el tratamiento el mismo día', async () => {
     const edited = { ...medicamento, dose: '99999999.99', stock: '0.00', endDate: '2026-01-10', refillThresholdDays: 32767 };
-    assert.deepEqual(await request(`${path()}/${medicamentoId}`, 'PUT', edited), { status: 200, data: edited });
+    assert.deepEqual(await request(`${path()}/${medicamentoId}`, 'PUT', edited), { status: 200, data: { ...edited, daysLeft: 0 } });
     assert.equal((await request(`${path()}/${medicamentoId}`, 'PUT', { ...edited, id: randomUUID() })).status, 400);
   });
 
@@ -165,9 +165,9 @@ describe('Medicamentos: API y persistencia MySQL', () => {
       id: result.data.id, recipientID: personaId, ...minimal, dose: '1.00',
       presentation: null, unit: null, frequency: null, indication: null,
       scheduleTime: null, scheduleTimes: [], timeZone: null,
-      endDate: null, stock: null, refillThresholdDays: 5, missedMarginMinutes: 30,
+      endDate: null, stock: null, refillThresholdDays: 5, missedMarginMinutes: 30, daysLeft: null,
     });
-    const nullable = { ...result.data, name: 'Opcionales nulos' };
+    const nullable = { ...result.data, daysLeft: undefined, name: 'Opcionales nulos' };
     assert.equal((await request(`${path()}/${result.data.id}`, 'PUT', nullable)).status, 200);
     assert.equal((await request(`${path()}/${result.data.id}`, 'DELETE')).status, 204);
   });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  estadoDeToma, fechaLocal, finDelDiaLocal, horaLocal, horariosATexto, horariosDesdeTexto, inicioDelDiaLocal,
+  diasRestantes, estadoDeToma, requiereResurtido, fechaLocal, finDelDiaLocal, horaLocal, horariosATexto, horariosDesdeTexto, inicioDelDiaLocal,
   instanteLocal, tomasProgramadas, zonaValida,
 } from '../src/common/utils/horarios';
 
@@ -77,5 +77,21 @@ describe('Estado de cada toma programada (HU-18, RF-22)', () => {
     assert.equal(inicioDelDiaLocal(instante, 'America/Monterrey').toISOString(), '2026-12-06T06:00:00.000Z');
     assert.equal(finDelDiaLocal(instante, 'America/Monterrey').toISOString(), '2026-12-07T05:59:59.999Z');
     assert.equal(horaLocal(instante, 'America/Monterrey'), '14:00');
+  });
+});
+
+describe('Inventario de medicamentos (HU-21)', () => {
+  it('calcula los días de tratamiento según las tomas por día', () => {
+    assert.equal(diasRestantes(20, 2), 10);
+    assert.equal(diasRestantes(5, 2), 2);
+    assert.equal(diasRestantes(7, 0), 7);
+    assert.equal(diasRestantes(0, 3), 0);
+    assert.equal(diasRestantes(null, 2), null);
+  });
+
+  it('avisa cuando los días restantes llegan al umbral', () => {
+    assert.equal(requiereResurtido(5, 5), true);
+    assert.equal(requiereResurtido(6, 5), false);
+    assert.equal(requiereResurtido(null, 5), false);
   });
 });
