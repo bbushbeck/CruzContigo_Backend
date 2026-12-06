@@ -2,7 +2,7 @@ import { Prisma, type Medicamento } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../../database/cliente';
 import { HttpError } from '../../common/utils/http-error';
-import * as personas from '../personas/personas.service';
+import { requerirAcceso } from '../../common/utils/permisos';
 import type { MedicamentoDto } from './medicamentos.schema';
 
 function aRespuesta(medicamento: Medicamento) {
@@ -42,8 +42,8 @@ function datosParaDB(personaId: string, datos: MedicamentoDto) {
   };
 }
 
-export async function listar(personaId: string) {
-  await personas.obtener(personaId);
+export async function listar(personaId: string, usuarioId: string) {
+  await requerirAcceso(personaId, usuarioId, { ficha: true });
   const medicamentos = await prisma.medicamento.findMany({
     where: { personaId },
     orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
@@ -51,8 +51,8 @@ export async function listar(personaId: string) {
   return medicamentos.map(aRespuesta);
 }
 
-export async function crear(personaId: string, datos: MedicamentoDto) {
-  await personas.obtener(personaId);
+export async function crear(personaId: string, usuarioId: string, datos: MedicamentoDto) {
+  await requerirAcceso(personaId, usuarioId, { edicion: true });
   const contenido = datosParaDB(personaId, datos);
   try {
     return aRespuesta(await prisma.medicamento.create({
@@ -67,8 +67,8 @@ export async function crear(personaId: string, datos: MedicamentoDto) {
 }
 
 // Conserva la edición que ya ofrece la pantalla de detalle de iOS.
-export async function actualizar(personaId: string, id: string, datos: MedicamentoDto) {
-  await personas.obtener(personaId);
+export async function actualizar(personaId: string, usuarioId: string, id: string, datos: MedicamentoDto) {
+  await requerirAcceso(personaId, usuarioId, { edicion: true });
   if (datos.id && datos.id.toLowerCase() !== id.toLowerCase()) {
     throw new HttpError(400, 'El identificador del medicamento no coincide con la ruta');
   }
@@ -85,8 +85,8 @@ export async function actualizar(personaId: string, id: string, datos: Medicamen
   }
 }
 
-export async function eliminar(personaId: string, id: string) {
-  await personas.obtener(personaId);
+export async function eliminar(personaId: string, usuarioId: string, id: string) {
+  await requerirAcceso(personaId, usuarioId, { edicion: true });
   const resultado = await prisma.medicamento.deleteMany({ where: { id, personaId } });
   if (!resultado.count) throw new HttpError(404, 'Medicamento no encontrado para este familiar');
 }

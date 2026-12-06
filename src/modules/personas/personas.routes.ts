@@ -2,6 +2,7 @@ import { Router, type Request } from 'express';
 import { usuarioDeSesion } from '../auth/auth.service';
 import { HttpError } from '../../common/utils/http-error';
 import { requerirUsuario, usuarioAutenticado } from '../../common/utils/autenticacion';
+import { requerirGestor } from '../../common/utils/permisos';
 import { crearPersonaSchema, idSchema } from './personas.schema';
 import * as personas from './personas.service';
 
@@ -39,6 +40,8 @@ personasRouter.put('/:id', async (req, res) => {
 });
 
 personasRouter.delete('/:id', async (req, res) => {
-  await personas.eliminar(idSchema.parse(req.params.id));
+  const id = idSchema.parse(req.params.id);
+  await requerirGestor(id, await requerirUsuario(req));
+  await personas.eliminar(id);
   res.status(204).end();
 });
