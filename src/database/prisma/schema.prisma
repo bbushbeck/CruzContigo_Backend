@@ -61,6 +61,7 @@ model PersonaCuidada {
   invitaciones     Invitacion[]
   contactos        ContactoEmergencia[]
   notasDiario      NotaDiario[]
+  tareas           TareaCuidado[]
   solicitudesArco  SolicitudArco[]
 
   @@map("persona_cuidada")
@@ -426,4 +427,36 @@ model SolicitudArco {
   @@index([usuarioId], map: "fk_solicitud_arco_usuario_id")
   @@index([personaId], map: "fk_solicitud_arco_persona_id")
   @@map("solicitud_arco")
+}
+
+enum TipoTarea {
+  tarea
+  turno
+}
+
+enum EstadoTarea {
+  pendiente
+  en_curso
+  hecha
+}
+
+model TareaCuidado {
+  id             String         @id @default(uuid()) @db.Char(36)
+  personaId      String         @map("persona_id") @db.Char(36)
+  tipo           TipoTarea      @default(tarea)
+  titulo         String         @db.VarChar(120)
+  detalle        String?        @db.VarChar(1000)
+  responsableId  String?        @map("responsable_id") @db.Char(36)
+  inicio         DateTime       @db.DateTime(3)
+  fin            DateTime?      @db.DateTime(3)
+  estado         EstadoTarea    @default(pendiente)
+  creadoPor      String         @map("creado_por") @db.Char(36)
+  creadoEn       DateTime       @default(now()) @map("creado_en") @db.DateTime(3)
+  actualizadoPor String?        @map("actualizado_por") @db.Char(36)
+  actualizadoEn  DateTime?      @map("actualizado_en") @db.DateTime(3)
+  persona        PersonaCuidada @relation(fields: [personaId], references: [id], onDelete: Cascade)
+
+  @@index([personaId, inicio])
+  @@index([responsableId])
+  @@map("tarea_cuidado")
 }

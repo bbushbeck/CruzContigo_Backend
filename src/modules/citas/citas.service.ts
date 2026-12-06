@@ -28,7 +28,7 @@ function datosParaDB(datos: CitaDto) {
 }
 
 export async function listar(personaId: string, usuarioId: string) {
-  await requerirAcceso(personaId, usuarioId);
+  await requerirAcceso(personaId, usuarioId, { ficha: true });
   const citas = await prisma.citaMedica.findMany({
     where: { personaId },
     orderBy: [{ fechaHora: 'asc' }, { id: 'asc' }],

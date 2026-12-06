@@ -208,3 +208,18 @@ descuenta una. La respuesta de medicamentos incluye `daysLeft`: los días que
 alcanzan las existencias según el número de horarios diarios. Cuando
 `daysLeft` es menor o igual que `refillThresholdDays`, `/avisos` incluye un
 aviso de tipo `resurtido` para la red.
+
+## Tareas y turnos (HU-26, RF-12)
+
+| Método | Ruta | Resultado |
+|---|---|---|
+| GET | `/familiares/:id/tareas` | `{ puedeEditar, tareas, responsables }` |
+| POST | `/familiares/:id/tareas` | Crea una tarea o turno (titular, administrador o cocuidador) |
+| PUT | `/familiares/:id/tareas/:tareaId` | Reemplaza la tarea |
+| PUT | `/familiares/:id/tareas/:tareaId/estado` | Cambia el estado (`pendiente`, `en_curso`, `hecha`); también la persona responsable |
+| DELETE | `/familiares/:id/tareas/:tareaId` | Elimina la tarea |
+
+Un turno necesita `inicio` y `fin`. El responsable debe ser un integrante
+vigente de la red. Un acceso temporal solo ve las tareas que tiene asignadas,
+no ve la ficha médica ni las citas salvo permiso explícito, y pierde el acceso
+al vencer. Ejecuta `src/database/prisma/sql/hu26-tareas-turnos.sql` en Aiven.
