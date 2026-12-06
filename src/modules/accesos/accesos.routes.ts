@@ -16,6 +16,11 @@ accesosRouter.get<{ id: string }>('/consentimientos', async (req, res) => {
   res.json(await accesos.consentimientos(idSchema.parse(req.params.id), usuarioId));
 });
 
+accesosRouter.get<{ id: string }>('/bitacora', async (req, res) => {
+  const { usuarioId } = await requerirSesion(req);
+  res.json(await accesos.bitacora(idSchema.parse(req.params.id), usuarioId));
+});
+
 accesosRouter.get<{ id: string }>('/qr', async (req, res) => {
   const { usuarioId } = await requerirSesion(req);
   res.json(await accesos.estadoQR(idSchema.parse(req.params.id), usuarioId));

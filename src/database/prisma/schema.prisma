@@ -224,9 +224,10 @@ model BitacoraAcceso {
   id        String         @id @default(uuid()) @db.Char(36)
   personaId String         @map("persona_id") @db.Char(36)
   usuarioId String         @map("usuario_id") @db.Char(36)
-  sesionId  String?        @map("sesion_id") @db.Char(36)
-  rol       RolMiembro
-  accion    String         @db.VarChar(40)
+  sesionId    String?        @map("sesion_id") @db.Char(36)
+  dispositivo String?        @db.VarChar(80)
+  rol         RolMiembro
+  accion      String         @db.VarChar(40)
   creadoEn  DateTime       @default(now()) @map("creado_en") @db.DateTime(3)
   persona   PersonaCuidada @relation(fields: [personaId], references: [id], onDelete: Cascade)
 

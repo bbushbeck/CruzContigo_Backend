@@ -4,6 +4,7 @@ import { HttpError } from '../../common/utils/http-error';
 import { isoSinMilisegundos } from '../../common/utils/fechas';
 import type { Sesion } from '../../common/utils/autenticacion';
 import { requerirAcceso } from '../../common/utils/permisos';
+import { registrarEnBitacora } from '../../common/utils/bitacora';
 import type { GuardarFichaDto } from './ficha-medica.schema';
 
 const conFicha = {
@@ -31,20 +32,16 @@ function aRespuesta(persona: PersonaConFicha) {
 
 export async function obtener(personaId: string, sesion: Sesion) {
   const miembro = await requerirAcceso(personaId, sesion.usuarioId, { profesional: true, ficha: true });
-  // El acceso institucional queda registrado antes de entregar los datos (RF-38).
-  if (miembro.rol === 'profesional') {
-    await prisma.bitacoraAcceso.create({
-      data: { personaId, usuarioId: sesion.usuarioId, sesionId: sesion.sesionId, rol: miembro.rol, accion: 'consultar_ficha' },
-    });
-  }
+  await registrarEnBitacora(personaId, sesion, miembro.rol, 'consultar_ficha');
   const persona = await prisma.personaCuidada.findUnique({ where: { id: personaId }, include: conFicha });
   if (!persona) throw new HttpError(404, 'Persona no encontrada');
   if (!persona.ficha && !persona.alergias.length && !persona.padecimientos.length) return null;
   return aRespuesta(persona);
 }
 
-export async function guardar(idRecibido: string, datos: GuardarFichaDto, usuarioId: string) {
-  await requerirAcceso(idRecibido, usuarioId, { edicion: true, profesional: true });
+export async function guardar(idRecibido: string, datos: GuardarFichaDto, sesion: Sesion) {
+  const { usuarioId } = sesion;
+  const miembro = await requerirAcceso(idRecibido, usuarioId, { edicion: true, profesional: true });
   const existe = await prisma.personaCuidada.findUnique({ where: { id: idRecibido }, select: { id: true } });
   if (!existe) throw new HttpError(404, 'Persona no encontrada');
   const personaId = existe.id;
@@ -69,6 +66,7 @@ export async function guardar(idRecibido: string, datos: GuardarFichaDto, usuari
       await tx.padecimiento.createMany({
         data: datos.enfermedades.map((e) => ({ id: e.id, personaId, nombre: e.nombre, notas: e.notas || null })),
       });
+      await registrarEnBitacora(personaId, sesion, miembro.rol, 'editar_ficha', tx);
       return tx.personaCuidada.findUniqueOrThrow({ where: { id: personaId }, include: conFicha });
     });
     return aRespuesta(persona);

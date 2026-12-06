@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requerirSesion, requerirUsuario } from '../../common/utils/autenticacion';
+import { requerirSesion } from '../../common/utils/autenticacion';
 import { idSchema } from '../personas/personas.schema';
 import { guardarFichaSchema } from './ficha-medica.schema';
 import * as fichas from './ficha-medica.service';
@@ -20,7 +20,7 @@ fichaMedicaRouter.get('/', async (req, res) => {
 });
 
 fichaMedicaRouter.put('/', async (req, res) => {
-  const usuarioId = await requerirUsuario(req);
+  const sesion = await requerirSesion(req);
   const datos = guardarFichaSchema.parse(req.body);
-  res.json(await fichas.guardar(personaDe((req.params as { id: string }).id), datos, usuarioId));
+  res.json(await fichas.guardar(personaDe((req.params as { id: string }).id), datos, sesion));
 });

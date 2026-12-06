@@ -54,7 +54,7 @@ describe('Accesos a la ficha: autorización, revocación y profesionales (HU-08,
       const u = usuarios[n];
       await prisma.usuario.create({ data: { id: u.id, telefono: `+52${u.digitos}`, nombre: n } });
       const sesion = await prisma.sesionDispositivo.create({
-        data: { usuarioId: u.id, plataforma: 'ios', refreshTokenHash: createHash('sha256').update(u.token).digest('hex') },
+        data: { usuarioId: u.id, plataforma: 'ios', refreshTokenHash: createHash('sha256').update(u.token).digest('hex'), ultimoAcceso: new Date() },
       });
       sesiones[n] = sesion.id;
     }
@@ -126,6 +126,38 @@ describe('Accesos a la ficha: autorización, revocación y profesionales (HU-08,
     assert.equal(lista.status, 200);
     assert.equal(lista.data.versionAviso, versionAviso);
     assert.ok(lista.data.miembros.some((m: { id: string }) => m.id === creado.data.id));
+  });
+
+  it('la bitácora registra quién, qué, cuándo y desde qué dispositivo (RNF-06)', async () => {
+    const desde = (quien: Nombre, method = 'GET', body?: unknown) => fetch(baseURL + fichaPath, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${usuarios[quien].token}`, 'X-Dispositivo': 'iPhone · iOS 26.1' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    assert.equal((await desde('cuidador')).status, 200);
+    assert.equal((await desde('cuidador')).status, 200);
+    assert.equal((await desde('cuidador', 'PUT', ficha)).status, 200);
+
+    const bitacoraPath = `${accesosPath}/bitacora`;
+    assert.equal((await request(bitacoraPath, 'GET', undefined, 'cuidador')).status, 403);
+    const respuesta = await request(bitacoraPath, 'GET', undefined, 'admin');
+    assert.equal(respuesta.status, 200);
+    const delCuidador = respuesta.data.filter((r: { usuario: { nombre: string } }) => r.usuario.nombre === 'cuidador');
+    assert.deepEqual(delCuidador.map((r: { accion: string }) => r.accion), ['editar_ficha', 'consultar_ficha']);
+    assert.equal(delCuidador[0].dispositivo, 'iPhone · iOS 26.1');
+    assert.equal(delCuidador[0].rol, 'cocuidador');
+    assert.match(delCuidador[0].fecha, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    assert.equal(delCuidador[0].esTuCuenta, false);
+    assert.ok(respuesta.data.some((r: { accion: string; esTuCuenta: boolean }) => r.accion === 'editar_ficha' && r.esTuCuenta));
+
+    await prisma.$executeRawUnsafe(
+      "CREATE TRIGGER IF NOT EXISTS `bitacora_acceso_sin_cambios` BEFORE UPDATE ON `bitacora_acceso` FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bitacora_acceso es de solo inserción'",
+    );
+    await prisma.$executeRawUnsafe(
+      "CREATE TRIGGER IF NOT EXISTS `bitacora_acceso_sin_borrado` BEFORE DELETE ON `bitacora_acceso` FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bitacora_acceso es de solo inserción'",
+    );
+    await assert.rejects(prisma.bitacoraAcceso.update({ where: { id: delCuidador[0].id }, data: { accion: 'otra' } }));
+    await assert.rejects(prisma.bitacoraAcceso.delete({ where: { id: delCuidador[0].id } }));
   });
 
   it('la revocación bloquea la siguiente consulta en menos de 5 s', async () => {

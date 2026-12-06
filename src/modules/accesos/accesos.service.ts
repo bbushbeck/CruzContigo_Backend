@@ -148,6 +148,28 @@ export async function consentimientos(personaId: string, usuarioId: string) {
   }));
 }
 
+export async function bitacora(personaId: string, usuarioId: string) {
+  await requerirGestor(personaId, usuarioId);
+  const registros = await prisma.bitacoraAcceso.findMany({
+    where: { personaId },
+    orderBy: { creadoEn: 'desc' },
+    take: 100,
+  });
+  const usuarios = await usuariosPorId(registros.map((r) => r.usuarioId));
+  return registros.map((r) => {
+    const u = usuarios.get(r.usuarioId);
+    return {
+      id: r.id,
+      accion: r.accion,
+      rol: r.rol,
+      fecha: isoSinMilisegundos(r.creadoEn),
+      usuario: { nombre: u?.nombre || null, telefono: telefonoEnmascarado(u?.telefono) },
+      dispositivo: r.dispositivo,
+      esTuCuenta: r.usuarioId === usuarioId,
+    };
+  });
+}
+
 // El último registro de QR manda: compartir_qr lo habilita y retirar_qr lo apaga.
 async function ultimoQR(personaId: string) {
   return prisma.consentimiento.findFirst({
