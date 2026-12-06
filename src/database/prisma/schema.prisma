@@ -424,3 +424,33 @@ model SolicitudArco {
   @@index([personaId], map: "fk_solicitud_arco_persona_id")
   @@map("solicitud_arco")
 }
+
+enum TipoTareaCuidado {
+  aseo
+  comida
+  traslado
+  acompanamiento
+  otro
+}
+
+enum EstadoTareaCuidado {
+  pendiente
+  en_curso
+  completada
+  cancelada
+}
+
+model TareaCuidado {
+  id        String             @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  personaId String             @map("persona_id") @db.Char(36)
+  asignadoA String?            @map("asignado_a") @db.Char(36)
+  titulo    String             @db.VarChar(120)
+  tipo      TipoTareaCuidado
+  inicio    DateTime           @db.DateTime(3)
+  fin       DateTime?          @db.DateTime(3)
+  estado    EstadoTareaCuidado @default(pendiente)
+
+  @@index([asignadoA], map: "fk_tarea_cuidado_asignado_a")
+  @@index([personaId], map: "fk_tarea_cuidado_persona_id")
+  @@map("tarea_cuidado")
+}
