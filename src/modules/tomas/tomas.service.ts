@@ -83,14 +83,14 @@ export async function registrar(
   const instante = programadaPara ?? new Date();
   try {
     const registro = await prisma.registroToma.create({
-      data: { medicamentoId, estado, programadaPara: instante, registradoPor: usuarioId },
+      data: { medicamentoId: medicamento.id, estado, programadaPara: instante, registradoPor: usuarioId },
       include: conAutor,
     });
     return aRespuesta(registro);
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
   }
-  const existente = await prisma.registroToma.findFirst({ where: { medicamentoId, programadaPara: instante }, include: conAutor });
+  const existente = await prisma.registroToma.findFirst({ where: { medicamentoId: medicamento.id, programadaPara: instante }, include: conAutor });
   if (existente && existente.estado === 'pospuesta' && estado !== 'pospuesta') {
     const { count } = await prisma.registroToma.updateMany({
       where: { id: existente.id, estado: 'pospuesta' },
@@ -100,7 +100,7 @@ export async function registrar(
       return aRespuesta(await prisma.registroToma.findUniqueOrThrow({ where: { id: existente.id }, include: conAutor }));
     }
   }
-  const actual = await prisma.registroToma.findFirst({ where: { medicamentoId, programadaPara: instante }, include: conAutor });
+  const actual = await prisma.registroToma.findFirst({ where: { medicamentoId: medicamento.id, programadaPara: instante }, include: conAutor });
   if (!actual) throw new HttpError(409, 'Esa toma ya fue registrada por alguien de la red');
   const zona = programacionDe(medicamento)?.zona ?? ZONA_PREDETERMINADA;
   throw new HttpError(

@@ -50,9 +50,10 @@ export async function tomasSinRegistrar(personaIds: string[], ahora: Date): Prom
     },
     select: { medicamentoId: true, programadaPara: true, estado: true },
   });
-  const estados = new Map(registros.map((r) => [`${r.medicamentoId}|${r.programadaPara.getTime()}`, r.estado]));
+  const clave = (medicamentoId: string | null, instante: Date) => `${(medicamentoId ?? '').toLowerCase()}|${instante.getTime()}`;
+  const estados = new Map(registros.map((r) => [clave(r.medicamentoId, r.programadaPara), r.estado]));
   return pendientes
-    .filter((p) => estadoDeToma(p.programadaPara, estados.get(`${p.medicamento.id}|${p.programadaPara.getTime()}`), p.margenMin, ahora) === 'sin_registrar')
+    .filter((p) => estadoDeToma(p.programadaPara, estados.get(clave(p.medicamento.id, p.programadaPara)), p.margenMin, ahora) === 'sin_registrar')
     .map((p) => ({
       id: `toma-${p.medicamento.id}-${p.programadaPara.getTime()}`,
       tipo: 'toma_sin_registrar' as const,

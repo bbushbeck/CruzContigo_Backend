@@ -106,6 +106,20 @@ describe('Tomas compartidas con la red y avisos de tomas sin registrar', () => {
     assert.equal(historial.data.length, 2);
   });
 
+  it('acepta los identificadores en mayúsculas que envía iOS', async () => {
+    const otro = randomUUID().toUpperCase();
+    assert.equal((await ctx.request(`/familiares/${personaId.toUpperCase()}/medicamentos`, 'POST', {
+      id: otro, recipientID: personaId.toUpperCase(), name: 'Losartán', dose: '50', startDate: '2026-01-01',
+      scheduleTimes: ['09:30'], timeZone: zona,
+    }, admin)).status, 201);
+    assert.equal((await avisosDe(hijo)).length, 1);
+    const ruta = `/familiares/${personaId.toUpperCase()}/medicamentos/${otro.toLowerCase()}/tomas`;
+    const [toma] = (await ctx.request(`${ruta}/hoy`, 'GET', undefined, hijo)).data;
+    assert.equal((await ctx.request(ruta, 'POST', { estado: 'omitida', programadaPara: toma.programadaPara }, hijo)).status, 201);
+    assert.equal((await avisosDe(hijo)).length, 0);
+    assert.equal((await ctx.request(`/familiares/${personaId}/medicamentos/${otro}`, 'DELETE', undefined, admin)).status, 204);
+  });
+
   it('un medicamento sin horarios no genera agenda ni avisos', async () => {
     const otro = randomUUID();
     assert.equal((await ctx.request(`/familiares/${personaId}/medicamentos`, 'POST', {
