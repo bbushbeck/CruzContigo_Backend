@@ -28,12 +28,20 @@ sirven para comprobar el esquema si cambia en el futuro.
 
 ## Contrato HTTP
 
-| Método | Ruta | Resultado |
-| --- | --- | --- |
-| GET | `/familiares/:id/medicamentos` | 200, lista del familiar |
-| POST | `/familiares/:id/medicamentos` | 201, medicamento creado |
-| PUT | `/familiares/:id/medicamentos/:medicamentoId` | 200, reemplazo del medicamento |
-| DELETE | `/familiares/:id/medicamentos/:medicamentoId` | 204, sin cuerpo |
+| Método | Ruta | Quién | Resultado |
+| --- | --- | --- | --- |
+| GET | `/familiares/:id/medicamentos` | Integrante | 200, lista del familiar |
+| POST | `/familiares/:id/medicamentos` | Editor | 201, medicamento creado |
+| PUT | `/familiares/:id/medicamentos/:medicamentoId` | Editor | 200, reemplazo del medicamento |
+| DELETE | `/familiares/:id/medicamentos/:medicamentoId` | Editor | 204, sin cuerpo |
+| GET | `/familiares/:id/medicamentos/:medicamentoId/tomas` | Integrante | 200, historial de tomas |
+| POST | `/familiares/:id/medicamentos/:medicamentoId/tomas` | Editor o `temporal` | 201, toma registrada |
+
+Todas las rutas requieren `Authorization: Bearer`. «Integrante» es cualquier
+rol vigente de la red salvo `profesional`; «Editor» es `titular`,
+`administrador` o `cocuidador` (ver [convenciones.md](convenciones.md#roles-y-permisos)).
+`solo_lectura` y `temporal` leen, pero no cambian medicamentos; `temporal` sí
+registra tomas, porque administra el medicamento mientras dura su acceso.
 
 Cuerpo de ejemplo (los UUID `id` y `recipientID` son opcionales; si se envían,
 se validan y deben coincidir con la ruta):
@@ -75,10 +83,11 @@ huso horario. No existen `route`, `prescribingDoctor` ni `status` en el contrato
 La app clasifica como Anteriores los tratamientos cuyo `endDate` ya pasó, según
 la fecha local del dispositivo. No se escribe un estado en la base.
 
-Datos inválidos devuelven 400; UUID duplicado, 409; familiar inexistente o
-medicamento fuera del familiar de la ruta, 404. Eliminar un familiar elimina sus
-medicamentos por la relación ya existente. La autorización por usuario sigue el
-alcance actual del backend; estas rutas no añaden autenticación nueva.
+Datos inválidos devuelven 400; sin sesión, 401; UUID duplicado, 409;
+medicamento fuera del familiar de la ruta, 404. Una cuenta que no está en la
+red, o un familiar inexistente, recibe 403 `No tienes acceso a esta persona`;
+un rol sin permiso de edición, 403 `Tu rol no permite editar esta información`.
+Eliminar un familiar elimina sus medicamentos por la relación ya existente.
 
 ## Pruebas con copia local de la tabla
 
