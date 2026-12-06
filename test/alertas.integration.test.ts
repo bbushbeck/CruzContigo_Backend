@@ -65,6 +65,25 @@ describe('Solicitudes de ayuda avisadas a la red', () => {
     assert.equal((await alertasEnAvisos(ajeno)).length, 0);
   });
 
+  it('el historial muestra las alertas y se pueden marcar como atendidas una sola vez', async () => {
+    const historial = await ctx.request(base, 'GET', undefined, hija);
+    assert.equal(historial.status, 200);
+    assert.equal(historial.data.length, 2);
+    assert.equal(historial.data[0].esTuya, false);
+    assert.equal((await ctx.request(base, 'GET', undefined, ajeno)).status, 403);
+    assert.equal((await ctx.request(base, 'GET')).status, 401);
+    const [alerta] = historial.data as { id: string }[];
+    assert.equal((await ctx.request(`${base}/${randomUUID()}/atender`, 'PUT', undefined, hija)).status, 404);
+    assert.equal((await ctx.request(`${base}/${alerta.id}/atender`, 'PUT', undefined, ajeno)).status, 403);
+    const atendida = await ctx.request(`${base}/${alerta.id.toUpperCase()}/atender`, 'PUT', undefined, hija);
+    assert.equal(atendida.status, 200);
+    assert.equal(atendida.data.estado, 'atendida');
+    assert.equal(atendida.data.atendidaPor, 'Hija');
+    assert.ok(atendida.data.atendidaEn);
+    assert.equal((await ctx.request(`${base}/${alerta.id}/atender`, 'PUT', undefined, temporal)).status, 409);
+    assert.equal((await alertasEnAvisos(hija)).length, 1);
+  });
+
   it('las alertas de hace más de un día ya no aparecen como aviso', async () => {
     await ctx.prisma.alertaEmergencia.updateMany({ where: { personaId }, data: { creadaEn: new Date(Date.now() - 25 * 3600_000) } });
     assert.equal((await alertasEnAvisos(hija)).length, 0);

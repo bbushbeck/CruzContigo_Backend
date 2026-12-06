@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { AlertaEmergencia, CanalAlerta } from '@prisma/client';
 import { prisma } from '../../database/cliente';
+import { HttpError } from '../../common/utils/http-error';
 import { isoSinMilisegundos } from '../../common/utils/fechas';
 import { miembroVigente, requerirAcceso } from '../../common/utils/permisos';
 import { telefonoEnmascarado, usuariosPorId } from '../accesos/accesos.service';
@@ -43,4 +44,28 @@ export async function crear(usuarioId: string, personaId: string, canal: CanalAl
   });
   const [respuesta] = await respuestas([alerta], usuarioId);
   return { alerta: respuesta, notificados };
+}
+
+export async function listar(usuarioId: string, personaId: string) {
+  const miembro = await requerirAcceso(personaId, usuarioId);
+  const lista = await prisma.alertaEmergencia.findMany({
+    where: { personaId: miembro.personaId },
+    orderBy: { creadaEn: 'desc' },
+    take: 100,
+  });
+  return respuestas(lista, usuarioId);
+}
+
+export async function atender(usuarioId: string, personaId: string, alertaId: string) {
+  const miembro = await requerirAcceso(personaId, usuarioId);
+  if (miembro.rol === 'solo_lectura') throw new HttpError(403, 'Tu acceso es solo de lectura.');
+  const alerta = await prisma.alertaEmergencia.findFirst({ where: { id: alertaId, personaId: miembro.personaId } });
+  if (!alerta) throw new HttpError(404, 'No encontramos esa alerta.');
+  const cambio = await prisma.alertaEmergencia.updateMany({
+    where: { id: alerta.id, estado: 'enviada' },
+    data: { estado: 'atendida', atendidaPor: usuarioId, cerradaEn: new Date() },
+  });
+  if (!cambio.count) throw new HttpError(409, 'Esa alerta ya fue atendida.');
+  const [respuesta] = await respuestas([await prisma.alertaEmergencia.findUniqueOrThrow({ where: { id: alerta.id } })], usuarioId);
+  return respuesta;
 }

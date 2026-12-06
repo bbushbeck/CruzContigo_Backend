@@ -10,6 +10,16 @@ const alertaSchema = z.object({
 
 export const alertasRouter = Router({ mergeParams: true });
 
+alertasRouter.get<{ id: string }>('/', async (req, res) => {
+  const usuarioId = await requerirUsuario(req);
+  res.json(await alertas.listar(usuarioId, idSchema.parse(req.params.id)));
+});
+
+alertasRouter.put<{ id: string; alertaId: string }>('/:alertaId/atender', async (req, res) => {
+  const usuarioId = await requerirUsuario(req);
+  res.json(await alertas.atender(usuarioId, idSchema.parse(req.params.id), idSchema.parse(req.params.alertaId)));
+});
+
 alertasRouter.post<{ id: string }>('/', async (req, res) => {
   const usuarioId = await requerirUsuario(req);
   const { canal } = alertaSchema.parse(req.body);
