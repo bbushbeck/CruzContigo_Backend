@@ -29,6 +29,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
   const medicamento = {
     id: medicamentoId, recipientID: personaId, name: 'Medicamento de prueba',
     presentation: 'Solución', dose: '0.50', unit: 'ml', frequency: 'Según indicación médica',
+    scheduleTime: '08:00', scheduleTimes: ['08:00', '20:00'], timeZone: 'America/Monterrey',
     startDate: '2026-01-10', endDate: null,
     indication: null, stock: '20.25', refillThresholdDays: 5,
   };
@@ -145,6 +146,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
       id: result.data.id, recipientID: personaId, ...minimal, dose: '1.00',
       presentation: null, unit: null, frequency: null, indication: null,
       endDate: null, stock: null, refillThresholdDays: 5,
+      scheduleTime: null, scheduleTimes: [], timeZone: null,
     });
     const nullable = { ...result.data, name: 'Opcionales nulos' };
     assert.equal((await request(`${path()}/${result.data.id}`, 'PUT', nullable)).status, 200);
@@ -164,10 +166,46 @@ describe('Medicamentos: API y persistencia MySQL', () => {
     await prisma.medicamento.delete({ where: { id: created.id } });
   });
 
+  it('guarda varios horarios en recordatorio sin mezclarlos con los avisos personales', async () => {
+    const recordatorios = await prisma.recordatorio.findMany({ where: { medicamentoId } });
+    assert.equal(recordatorios.length, 1);
+    assert.equal(recordatorios[0].tipo, 'medicamento');
+    assert.equal(recordatorios[0].personaId, personaId);
+    const avisos = await fetch(baseURL + '/recordatorios', { headers: { Authorization: `Bearer ${usuario.token}` } });
+    assert.equal(avisos.status, 200);
+    assert.deepEqual(await avisos.json(), []);
+
+    const anterior = { ...medicamento, scheduleTimes: undefined, timeZone: undefined, scheduleTime: '09:15' };
+    const soloUno = await request(`${path()}/${medicamentoId}`, 'PUT', anterior);
+    assert.equal(soloUno.status, 200);
+    assert.deepEqual(soloUno.data.scheduleTimes, ['09:15']);
+    assert.equal(soloUno.data.timeZone, 'America/Monterrey');
+
+    const desordenados = await request(`${path()}/${medicamentoId}`, 'PUT', {
+      ...medicamento, scheduleTimes: ['21:00', '07:30', '21:00'], timeZone: 'America/Tijuana',
+    });
+    assert.deepEqual(desordenados.data.scheduleTimes, ['07:30', '21:00']);
+    assert.equal(desordenados.data.scheduleTime, '07:30');
+    assert.equal(desordenados.data.timeZone, 'America/Tijuana');
+
+    const sinHorario = await request(`${path()}/${medicamentoId}`, 'PUT', { ...medicamento, scheduleTime: null, scheduleTimes: [] });
+    assert.deepEqual([sinHorario.data.scheduleTime, sinHorario.data.scheduleTimes, sinHorario.data.timeZone], [null, [], null]);
+    assert.equal(await prisma.recordatorio.count({ where: { medicamentoId } }), 0);
+
+    for (const cambios of [
+      { scheduleTimes: ['8:00'] }, { scheduleTimes: ['24:00'] }, { timeZone: 'Marte/Olympus' },
+      { scheduleTimes: Array.from({ length: 13 }, (_, i) => `${String(i).padStart(2, '0')}:00`) },
+    ]) {
+      assert.equal((await request(`${path()}/${medicamentoId}`, 'PUT', { ...medicamento, ...cambios })).status, 400);
+    }
+    assert.deepEqual((await request(`${path()}/${medicamentoId}`, 'PUT', medicamento)).data, medicamento);
+  });
+
   it('elimina de MySQL y devuelve 404 si se repite', async () => {
     assert.equal((await request(`${path()}/${medicamentoId}`, 'DELETE')).status, 204);
     assert.deepEqual((await request(path())).data, []);
     assert.equal(await prisma.medicamento.findUnique({ where: { id: medicamentoId } }), null);
+    assert.equal(await prisma.recordatorio.count({ where: { medicamentoId } }), 0);
     assert.equal((await request(`${path()}/${medicamentoId}`, 'DELETE')).status, 404);
   });
 

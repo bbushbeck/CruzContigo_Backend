@@ -309,7 +309,6 @@ model Medicamento {
   unidad              String?        @db.VarChar(10)
   indicacion          String?        @db.Text
   frecuencia          String?        @db.VarChar(60)
-  horario             String?        @db.VarChar(5)
   inicio              DateTime       @db.Date
   fin                 DateTime?      @db.Date
   existencias         Decimal?       @db.Decimal(10, 2)
