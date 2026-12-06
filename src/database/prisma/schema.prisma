@@ -454,3 +454,34 @@ model TareaCuidado {
   @@index([personaId], map: "fk_tarea_cuidado_persona_id")
   @@map("tarea_cuidado")
 }
+
+enum CanalAlerta {
+  emergencias         @map("911")
+  contacto_emergencia
+  red_cuidado
+}
+
+enum EstadoAlerta {
+  enviada
+  atendida
+  cancelada
+  fallida
+}
+
+model AlertaEmergencia {
+  id          String       @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  personaId   String       @map("persona_id") @db.Char(36)
+  iniciadaPor String?      @map("iniciada_por") @db.Char(36)
+  canal       CanalAlerta
+  latitud     Decimal?     @db.Decimal(10, 2)
+  longitud    Decimal?     @db.Decimal(10, 2)
+  estado      EstadoAlerta @default(enviada)
+  atendidaPor String?      @map("atendida_por") @db.Char(36)
+  creadaEn    DateTime     @default(now()) @map("creada_en") @db.DateTime(3)
+  cerradaEn   DateTime?    @map("cerrada_en") @db.DateTime(3)
+
+  @@index([atendidaPor], map: "fk_alerta_emergencia_atendida_por")
+  @@index([iniciadaPor], map: "fk_alerta_emergencia_iniciada_por")
+  @@index([personaId], map: "fk_alerta_emergencia_persona_id")
+  @@map("alerta_emergencia")
+}
