@@ -5,6 +5,22 @@ API de CruzContigo en Node.js, Express, TypeScript y Prisma sobre MySQL.
 El módulo de medicamentos usa la tabla existente de Aiven. Sus endpoints,
 campos y pruebas se documentan en [docs/medicamentos.md](docs/medicamentos.md).
 
+## Documentación de endpoints
+
+Cada documento trae el método y la ruta, los encabezados, cuerpos y respuestas
+de ejemplo, los códigos de error y quién puede usar cada endpoint.
+
+- [Convenciones](docs/convenciones.md): autenticación, formato de errores, roles y permisos
+- [Autenticación](docs/auth.md): `/auth`
+- [Personas a cargo](docs/familiares.md): `/familiares`
+- [Red de cuidado e invitaciones](docs/red.md): `/familiares/:id/red`, `/familiares/:id/invitaciones` e `/invitaciones`
+- [Accesos a la ficha](docs/accesos.md): `/familiares/:id/accesos`
+- [Contactos de emergencia](docs/contactos.md): `/familiares/:id/contactos`
+- [Medicamentos y tomas](docs/medicamentos.md): `/familiares/:id/medicamentos` y `/familiares/:id/medicamentos/:medicamentoId/tomas`
+- [Ficha médica](docs/ficha-medica.md): `/familiares/:id/ficha-medica`
+- [Recordatorios](docs/recordatorios.md): `/recordatorios`
+- [Diario de cuidado](docs/diario.md): `/familiares/:id/diario`
+
 ## Requisitos
 
 - Node.js 20 o superior
@@ -20,6 +36,7 @@ npm install
 En `.env`:
 
 - `DATABASE_URL`: cadena de conexión, por ejemplo `mysql://usuario:contraseña@host:puerto/cruzcontigo`.
+- `TRUST_PROXY`: cuántos proxies confiar para leer la IP del cliente en los límites de frecuencia de `/auth`. `0` (por defecto) usa la IP de la conexión; detrás de un solo proxy, `1`.
 - `DB_CA_PATH`: ruta al certificado CA de Aiven (se descarga desde la consola de Aiven, en «CA certificate»), por ejemplo `certs/ca.pem`. Si está vacío pero la URL lleva `ssl-mode=REQUIRED`, la conexión sigue cifrada pero sin verificar el certificado del servidor. Déjalo vacío para una base local sin SSL.
 
 `.env` y `certs/` no se suben al repositorio.
@@ -37,14 +54,15 @@ La API queda en `http://localhost:3000`.
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/salud` | Estado de la API |
-| GET | `/familiares` | Lista las personas a cargo |
-| GET | `/familiares/:id` | Detalle de una persona |
-| POST | `/familiares` | Registra una persona (valida datos obligatorios) |
-| DELETE | `/familiares/:id` | Elimina una persona |
+| GET | `/familiares` | Lista las personas de la red de la cuenta |
+| GET | `/familiares/:id` | Detalle de una persona, solo para su red |
+| POST | `/familiares` | Registra una persona y vincula a la cuenta como administradora |
+| PUT | `/familiares/:id` | Actualiza una persona (editores) |
+| DELETE | `/familiares/:id` | Elimina una persona (solo la persona titular o su responsable) |
 | GET | `/familiares/:id/ficha-medica` | Ficha médica de una persona (404 sin cuerpo si aún no tiene) |
 | PUT | `/familiares/:id/ficha-medica` | Crea o reemplaza la ficha médica |
 
-Encabezado opcional `X-Usuario-Id`: al crear, vincula a la persona con ese usuario en `miembro_red` (con su parentesco); al listar, devuelve solo las personas de ese usuario. Se reemplazará por la autenticación.
+Todas las rutas de `/familiares` requieren `Authorization: Bearer`; el encabezado `X-Usuario-Id` ya no se acepta. `apellidos` y `notas` se guardan en sus propias columnas: en Aiven, ejecuta una vez `src/database/prisma/sql/persona-apellidos-notas.sql` antes de desplegar esta versión. Pruebas: `npm run test:personas`.
 
 Ejemplo de cuerpo para `POST /familiares`:
 
@@ -55,7 +73,8 @@ Ejemplo de cuerpo para `POST /familiares`:
   "fechaNacimiento": "1953-04-12T12:00:00Z",
   "parentesco": "madre",
   "tipoCuidado": "adultoMayor",
-  "telefono": "8112345678"
+  "telefono": "8112345678",
+  "notas": "Usa bastón"
 }
 ```
 
@@ -72,7 +91,7 @@ Ejemplo de cuerpo para `PUT /familiares/:id/ficha-medica` (las alergias y enferm
 }
 ```
 
-`tipoSanguineo` acepta `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-` o `desconocido`. Al guardar, `X-Usuario-Id` se registra como quien actualizó la ficha.
+`tipoSanguineo` acepta `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-` o `desconocido`. Al guardar, la cuenta de la sesión se registra como quien actualizó la ficha.
 
 ## Accesos a la ficha (HU-08, HU-16)
 
@@ -130,6 +149,10 @@ Todas las rutas requieren `Authorization: Bearer`.
 **Diario:** `GET /familiares/:id/diario?categoria=animo&antes=ISO`, `POST`, `PUT /:notaId` y `DELETE /:notaId`. Categorías: `alimentacion`, `sueno`, `animo`, `incidencia`, `otro`. Escriben titular, administrador, cocuidador y temporal; cada nota la edita o borra solo su autor.
 
 En Aiven, ejecuta una vez `src/database/prisma/sql/red-de-cuidado.sql` (después de `hu08-hu16-acceso-ficha.sql`). Pruebas: `npm run test:red`.
+
+## Citas médicas
+
+`GET /familiares/:id/citas` (cualquier integrante salvo `profesional`), `POST /familiares/:id/citas` y `PUT /familiares/:id/citas/:citaId` (editores: `titular`, `administrador` o `cocuidador`). Requieren `Authorization: Bearer`. Sin acceso a la persona, o si no existe, responden 403. Pruebas de permisos de medicamentos, tomas y citas: `npm run test:salud`.
 
 ## Datos de prueba
 

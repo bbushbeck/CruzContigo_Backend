@@ -35,6 +35,7 @@ describe('Recordatorios: acceso a avisos compartidos y personales', () => {
           sesiones: { create: {
             plataforma: 'ios',
             refreshTokenHash: createHash('sha256').update(usuario.token).digest('hex'),
+            ultimoAcceso: new Date(),
           } },
         },
       });
@@ -127,11 +128,9 @@ describe('Recordatorios: acceso a avisos compartidos y personales', () => {
 
   it('permite usar un familiar antiguo y aísla cada aviso por cuenta', async () => {
     const familiarAntiguoID = randomUUID();
-    const familiar = await request('/familiares', 'POST', undefined, {
-      id: familiarAntiguoID, nombre: 'Familiar', apellidos: 'Antiguo', fechaNacimiento: '1980-01-01T12:00:00Z',
-      tipoCuidado: 'otro', parentesco: 'otro',
+    await prisma.personaCuidada.create({
+      data: { id: familiarAntiguoID, nombre: 'Familiar Antiguo', fechaNacimiento: new Date('1980-01-01'), tipoCuidado: 'otro' },
     });
-    assert.equal(familiar.status, 201);
 
     try {
       const [{ token }, { token: otroToken }] = usuarios;

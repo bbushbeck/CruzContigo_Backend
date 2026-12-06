@@ -117,7 +117,8 @@ describe('Ficha médica: API, validación y permisos', () => {
     assert.equal((await request(`/familiares/${personaId}`, 'PUT', perfil, tokens.lectura)).status, 403);
     const actualizado = await request(`/familiares/${personaId}`, 'PUT', perfil, tokens.admin);
     assert.equal(actualizado.status, 200);
-    assert.equal(actualizado.data.nombre, 'Prueba');
+    assert.equal(actualizado.data.nombre, 'Prueba Editada');
+    assert.equal(actualizado.data.apellidos, 'Ficha');
     assert.equal(actualizado.data.telefono, perfil.telefono);
   });
 

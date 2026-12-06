@@ -17,24 +17,35 @@ const tipoAApp = Object.fromEntries(
   Object.entries(tiposCuidadoApp).map(([app, db]) => [db, app]),
 ) as Record<TipoCuidado, TipoCuidadoApp>;
 
+function separarNombre(persona: PersonaConMiembros) {
+  const completo = persona.nombre.trim();
+  const apellidos = persona.apellidos?.trim();
+  if (apellidos && completo.endsWith(apellidos) && completo.length > apellidos.length) {
+    return { nombre: completo.slice(0, -apellidos.length).trim(), apellidos };
+  }
+  const [nombre, ...resto] = completo.split(/\s+/);
+  return { nombre, apellidos: resto.join(' ') };
+}
+
 function aRespuesta(persona: PersonaConMiembros, usuarioId?: string) {
-  const [nombre, ...resto] = persona.nombre.trim().split(/\s+/);
+  const { nombre, apellidos } = separarNombre(persona);
   const miembro = usuarioId
     ? persona.miembros.find((m) => m.usuarioId === usuarioId)
     : persona.miembros[0];
+  const esProfesional = miembro?.rol === 'profesional';
   const relacion = miembro?.relacion?.toLowerCase();
   const parentesco = parentescos.find((p) => p === relacion) ?? 'otro';
 
   return {
     id: persona.id,
     nombre,
-    apellidos: resto.join(' '),
+    apellidos,
     fechaNacimiento: isoSinMilisegundos(mediodiaUTC(persona.fechaNacimiento)),
     parentesco,
     tipoCuidado: tipoAApp[persona.tipoCuidado],
     // Un profesional bajo convenio no necesita el teléfono de la persona (minimización).
-    telefono: miembro?.rol === 'profesional' ? null : persona.telefono,
-    notas: null,
+    telefono: esProfesional ? null : persona.telefono,
+    notas: esProfesional ? null : persona.notas,
     fechaRegistro: isoSinMilisegundos(persona.creadoEn),
     rol: miembro?.rol ?? null,
     // HU-17 y HU-26: la app muestra solo lo que el rol permite y cuándo vence el acceso.
@@ -43,15 +54,15 @@ function aRespuesta(persona: PersonaConMiembros, usuarioId?: string) {
   };
 }
 
-export async function listar(usuarioId?: string) {
+export async function listar(usuarioId: string) {
   const personas = await prisma.personaCuidada.findMany({
     where: {
       NOT: { nombre: { startsWith: MARCA_ELIMINADO } },
-      ...(usuarioId ? { miembros: { some: {
+      miembros: { some: {
         usuarioId,
         estado: { in: ['activo', 'invitado'] },
         OR: [{ venceEn: null }, { venceEn: { gt: new Date() } }],
-      } } } : {}),
+      } },
     },
     include: conMiembros,
     orderBy: { creadoEn: 'asc' },
@@ -68,28 +79,32 @@ export async function obtener(id: string, usuarioId?: string) {
   return aRespuesta(persona, usuarioId);
 }
 
-export async function crear(datos: CrearPersonaDto, usuarioId?: string) {
+function datosPersona(datos: CrearPersonaDto) {
+  return {
+    nombre: `${datos.nombre} ${datos.apellidos}`.trim(),
+    apellidos: datos.apellidos,
+    fechaNacimiento: soloFecha(datos.fechaNacimiento),
+    telefono: datos.telefono ?? null,
+    tipoCuidado: tiposCuidadoApp[datos.tipoCuidado],
+    notas: datos.notas?.trim() || null,
+  };
+}
+
+export async function crear(datos: CrearPersonaDto, usuarioId: string) {
   try {
     const persona = await prisma.personaCuidada.create({
       data: {
         ...(datos.id ? { id: datos.id } : {}),
-        nombre: `${datos.nombre} ${datos.apellidos}`.trim(),
-        fechaNacimiento: soloFecha(datos.fechaNacimiento),
-        telefono: datos.telefono ?? null,
-        tipoCuidado: tiposCuidadoApp[datos.tipoCuidado],
-        creadoPor: usuarioId ?? null,
-        ...(usuarioId
-          ? { miembros: { create: { usuarioId, rol: 'administrador', relacion: datos.parentesco, estado: 'activo' } } }
-          : {}),
+        ...datosPersona(datos),
+        creadoPor: usuarioId,
+        miembros: { create: { usuarioId, rol: 'administrador', relacion: datos.parentesco, estado: 'activo' } },
       },
       include: conMiembros,
     });
-    const respuesta = aRespuesta(persona, usuarioId);
-    return usuarioId ? respuesta : { ...respuesta, parentesco: datos.parentesco };
+    return aRespuesta(persona, usuarioId);
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') throw new HttpError(409, 'Ya existe una persona con ese identificador');
-      if (error.code === 'P2003') throw new HttpError(400, 'El usuario indicado no existe');
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new HttpError(409, 'Ya existe una persona con ese identificador');
     }
     throw error;
   }
@@ -101,12 +116,7 @@ export async function actualizar(id: string, datos: CrearPersonaDto, usuarioId: 
     const persona = await prisma.$transaction(async (tx) => {
       await tx.personaCuidada.update({
         where: { id },
-        data: {
-          nombre: `${datos.nombre} ${datos.apellidos}`.trim(),
-          fechaNacimiento: soloFecha(datos.fechaNacimiento),
-          telefono: datos.telefono ?? null,
-          tipoCuidado: tiposCuidadoApp[datos.tipoCuidado],
-        },
+        data: datosPersona(datos),
       });
       await tx.miembroRed.updateMany({
         where: { personaId: id, usuarioId },
