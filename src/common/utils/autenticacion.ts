@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import { prisma } from '../../database/cliente';
 import { HttpError } from './http-error';
+import { expiracionSesionMs } from '../../modules/auth/auth.service';
 
 export type Sesion = { usuarioId: string; sesionId: string; dispositivo: string | null };
 
@@ -22,8 +23,12 @@ export async function sesionAutenticada(req: Request): Promise<Sesion | undefine
   });
 
   if (!sesion) throw new HttpError(401, 'Sesión inválida o vencida');
-  const dispositivo = dispositivoDe(req);
   const ahora = new Date();
+  if (ahora.getTime() - (sesion.ultimoAcceso?.getTime() ?? 0) > expiracionSesionMs) {
+    await prisma.sesionDispositivo.update({ where: { id: sesion.id }, data: { revocadaEn: ahora } });
+    throw new HttpError(401, 'La sesión expiró. Vuelve a iniciar sesión');
+  }
+  const dispositivo = dispositivoDe(req);
   const cambios: { nombreDispositivo?: string; ultimoAcceso?: Date } = {};
   if (!sesion.nombreDispositivo && dispositivo) cambios.nombreDispositivo = dispositivo;
   if (!sesion.ultimoAcceso || ahora.getTime() - sesion.ultimoAcceso.getTime() > 60_000) cambios.ultimoAcceso = ahora;

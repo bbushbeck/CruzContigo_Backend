@@ -108,6 +108,17 @@ describe('Sesiones activas: listar y cerrar un teléfono perdido (RF-04, RF-06)'
     assert.equal((await request('/cuenta/sesiones', 'GET', tokens.otro)).status, 200);
   });
 
+  it('una sesión inactiva más de 15 minutos se invalida en cualquier ruta (RNF-01)', async () => {
+    const token = randomBytes(32).toString('base64url');
+    const sesion = await prisma.sesionDispositivo.create({
+      data: { usuarioId: titular.id, plataforma: 'ios', refreshTokenHash: hash(token), ultimoAcceso: new Date(Date.now() - 16 * 60_000) },
+    });
+    assert.equal((await request('/cuenta/sesiones', 'GET', token)).status, 401);
+    assert.equal((await request('/cuenta/sesiones', 'DELETE', token)).status, 401);
+    const registro = await prisma.sesionDispositivo.findUniqueOrThrow({ where: { id: sesion.id } });
+    assert.ok(registro.revocadaEn);
+  });
+
   it('al iniciar sesión guarda desde qué dispositivo', async () => {
     const challengeId = randomUUID();
     const code = '123456';
