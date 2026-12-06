@@ -1,4 +1,4 @@
-# Medicamentos — DOC-09
+# Medicamentos y tomas
 
 Todos los endpoints exigen `Authorization: Bearer <token>` mediante `requerirUsuario`. `requerirAcceso` verifica la pertenencia activa y vigente a la red del familiar en cada solicitud. GET admite titular, administrador, cocuidador, solo_lectura y temporal; POST, PUT y DELETE solo titular, administrador y cocuidador. El profesional no tiene acceso a este módulo. Usar `Accept: application/json` y, para POST/PUT, `Content-Type: application/json`. Los identificadores de ruta son UUID. GET y DELETE no requieren cuerpo. La falta de acceso devuelve 403 antes de consultar la existencia del recurso en el servicio.
 
