@@ -31,6 +31,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
   const medicamento = {
     id: medicamentoId, recipientID: personaId, name: 'Medicamento de prueba',
     presentation: 'Solución', dose: '0.50', unit: 'ml', frequency: 'Según indicación médica',
+    scheduleTime: '08:00', scheduleTimes: ['08:00', '20:00'], timeZone: 'America/Monterrey',
     startDate: '2026-01-10', endDate: null,
     indication: null, stock: '20.25', refillThresholdDays: 5,
   };
@@ -127,6 +128,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
       { startDate: 'no-es-fecha' }, { startDate: '2026-02-30' },
       { startDate: '2026-01-10T12:00:00Z' }, { endDate: '2026-01-09' },
       { recipientID: otraPersonaId }, { id: 'invalido' },
+      { scheduleTimes: ['25:00'] }, { scheduleTimes: Array(13).fill('08:00') }, { timeZone: 'Marte/Olympus' },
     ]) {
       assert.equal((await request(path(), 'POST', { ...medicamento, ...changes })).status, 400);
     }
@@ -134,6 +136,17 @@ describe('Medicamentos: API y persistencia MySQL', () => {
     assert.equal((await request(path(randomUUID()))).status, 403);
     assert.equal((await request('/familiares/no-uuid/medicamentos')).status, 400);
     assert.equal((await request(`${path()}/no-uuid`, 'DELETE')).status, 400);
+  });
+
+  it('guarda varios horarios ordenados y conserva el primero como scheduleTime', async () => {
+    const id = randomUUID();
+    const result = await request(path(), 'POST', { ...medicamento, id, scheduleTime: undefined, scheduleTimes: ['21:00', '07:30', '21:00'] });
+    assert.equal(result.status, 201);
+    assert.deepEqual(result.data.scheduleTimes, ['07:30', '21:00']);
+    assert.equal(result.data.scheduleTime, '07:30');
+    const soloUno = await request(`${path()}/${id}`, 'PUT', { ...medicamento, id, scheduleTimes: undefined, scheduleTime: '09:15' });
+    assert.deepEqual(soloUno.data.scheduleTimes, ['09:15']);
+    assert.equal((await request(`${path()}/${id}`, 'DELETE')).status, 204);
   });
 
   it('edita una dosis decimal y permite finalizar el tratamiento el mismo día', async () => {
@@ -150,6 +163,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
     assert.deepEqual(result.data, {
       id: result.data.id, recipientID: personaId, ...minimal, dose: '1.00',
       presentation: null, unit: null, frequency: null, indication: null,
+      scheduleTime: null, scheduleTimes: [], timeZone: null,
       endDate: null, stock: null, refillThresholdDays: 5,
     });
     const nullable = { ...result.data, name: 'Opcionales nulos' };

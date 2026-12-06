@@ -68,6 +68,9 @@ los opcionales omitidos se limpian y el umbral omitido vuelve a 5.
 | `startDate` / `endDate` | `inicio` / `fin` | Fecha real `YYYY-MM-DD`; fin no anterior al inicio |
 | `stock` | `existencias` | Texto decimal opcional no negativo, hasta 8 enteros y 2 decimales |
 | `refillThresholdDays` | `umbral_resurtido_dias` | Entero entre 0 y 32767 |
+| `scheduleTimes` | `horario` | Lista opcional de hasta 12 horas `HH:mm`; se guardan sin repetir y ordenadas |
+| `scheduleTime` | `horario` | Primera hora de `scheduleTimes`; se acepta para clientes anteriores |
+| `timeZone` | `zona_horaria` | Zona horaria IANA del cuidador, por ejemplo `America/Monterrey` |
 
 Los decimales viajan como **cadenas JSON**, por ejemplo `"0.50"`, para conservar
 precisión. La respuesta siempre usa dos decimales. Las fechas no llevan hora ni

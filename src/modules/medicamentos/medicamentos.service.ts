@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { prisma } from '../../database/cliente';
 import { HttpError } from '../../common/utils/http-error';
 import { requerirAcceso } from '../../common/utils/permisos';
+import { horariosATexto, horariosDesdeTexto } from '../../common/utils/horarios';
 import type { MedicamentoDto } from './medicamentos.schema';
 
 function aRespuesta(medicamento: Medicamento) {
@@ -14,7 +15,9 @@ function aRespuesta(medicamento: Medicamento) {
     dose: medicamento.dosis.toFixed(2),
     unit: medicamento.unidad,
     frequency: medicamento.frecuencia,
-    scheduleTime: medicamento.horario,
+    scheduleTime: horariosDesdeTexto(medicamento.horario)[0] ?? null,
+    scheduleTimes: horariosDesdeTexto(medicamento.horario),
+    timeZone: medicamento.zonaHoraria,
     startDate: medicamento.inicio.toISOString().slice(0, 10),
     endDate: medicamento.fin ? medicamento.fin.toISOString().slice(0, 10) : null,
     indication: medicamento.indicacion,
@@ -33,7 +36,8 @@ function datosParaDB(personaId: string, datos: MedicamentoDto) {
     dosis: datos.dose,
     unidad: datos.unit ?? null,
     frecuencia: datos.frequency ?? null,
-    horario: datos.scheduleTime ?? null,
+    horario: horariosATexto(datos.scheduleTimes ?? (datos.scheduleTime ? [datos.scheduleTime] : [])),
+    zonaHoraria: datos.timeZone ?? null,
     inicio: datos.startDate,
     fin: datos.endDate ?? null,
     indicacion: datos.indication ?? null,
