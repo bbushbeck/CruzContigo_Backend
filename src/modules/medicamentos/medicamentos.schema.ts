@@ -28,6 +28,7 @@ export const medicamentoSchema = z.object({
   endDate: fecha.nullish(),
   stock: decimal.nullish(),
   refillThresholdDays: z.number().int().min(0).max(32767).default(5),
+  missedMarginMinutes: z.number().int().min(5, 'El margen mínimo es de 5 minutos').max(720, 'El margen máximo es de 12 horas').default(30),
 }).strict().refine((datos) => !datos.endDate || datos.endDate >= datos.startDate, {
   message: 'La fecha de fin no puede ser anterior a la fecha de inicio',
   path: ['endDate'],

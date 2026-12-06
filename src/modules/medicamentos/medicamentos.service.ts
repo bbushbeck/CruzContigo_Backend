@@ -23,6 +23,7 @@ function aRespuesta(medicamento: Medicamento) {
     indication: medicamento.indicacion,
     stock: medicamento.existencias?.toFixed(2) ?? null,
     refillThresholdDays: medicamento.umbralResurtidoDias,
+    missedMarginMinutes: medicamento.margenOmisionMin,
   };
 }
 
@@ -43,6 +44,7 @@ function datosParaDB(personaId: string, datos: MedicamentoDto) {
     indicacion: datos.indication ?? null,
     existencias: datos.stock ?? null,
     umbralResurtidoDias: datos.refillThresholdDays,
+    margenOmisionMin: datos.missedMarginMinutes,
   };
 }
 

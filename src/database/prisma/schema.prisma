@@ -315,6 +315,7 @@ model Medicamento {
   fin                 DateTime?      @db.Date
   existencias         Decimal?       @db.Decimal(10, 2)
   umbralResurtidoDias  Int            @default(5) @map("umbral_resurtido_dias") @db.SmallInt
+  margenOmisionMin    Int            @default(30) @map("margen_omision_min") @db.SmallInt
   persona             PersonaCuidada @relation(fields: [personaId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_medicamento_persona_id")
 
   recordatorios       Recordatorio[]

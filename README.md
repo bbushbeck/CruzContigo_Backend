@@ -176,3 +176,27 @@ cuando exista un servicio de notificaciones.
 
 Ejecuta `npm run test:recordatorios` con `TEST_DATABASE_URL` apuntando a una
 base local con el esquema inicializado y un nombre terminado en `_test`.
+
+## Tomas compartidas y avisos de la red (HU-18, RF-22)
+
+| Método | Ruta | Resultado |
+|---|---|---|
+| GET | `/familiares/:id/medicamentos/:medicamentoId/tomas/hoy` | Tomas programadas del día con su estado, autor y hora de registro |
+| GET | `/familiares/:id/medicamentos/:medicamentoId/tomas` | Historial de adherencia (últimos 100 registros) |
+| POST | `/familiares/:id/medicamentos/:medicamentoId/tomas` | Registra una toma `tomada`, `omitida` o `pospuesta` para `programadaPara` |
+| GET | `/avisos` | Avisos de la red para la cuenta: tomas que nadie registró dentro del margen |
+
+Cada horario del medicamento (`scheduleTimes`, en la zona `timeZone`) define una
+toma. Una toma solo se registra una vez: si alguien más ya la marcó, la API
+responde 409 con quién y a qué hora. Una toma pospuesta puede completarse
+después. Si pasa `missedMarginMinutes` (30 por defecto) sin registro, aparece en
+`/avisos` para todos los integrantes de la red con acceso a medicamentos.
+
+Ejecuta `src/database/prisma/sql/rf19-horarios-medicamento.sql` y
+`src/database/prisma/sql/hu18-tomas-red.sql` en Aiven antes de desplegar.
+`npm run test:horarios` no necesita base de datos; `npm run test:tomas` usa
+`TEST_DATABASE_URL`.
+
+Las consultas automáticas de la app (`/avisos` y la agenda de tomas) envían
+`X-Actividad: pasiva`: validan la sesión sin contarla como actividad, para que
+la expiración por 15 minutos de inactividad (RNF-01) siga aplicando.

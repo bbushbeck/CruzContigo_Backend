@@ -33,7 +33,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
     presentation: 'Solución', dose: '0.50', unit: 'ml', frequency: 'Según indicación médica',
     scheduleTime: '08:00', scheduleTimes: ['08:00', '20:00'], timeZone: 'America/Monterrey',
     startDate: '2026-01-10', endDate: null,
-    indication: null, stock: '20.25', refillThresholdDays: 5,
+    indication: null, stock: '20.25', refillThresholdDays: 5, missedMarginMinutes: 30,
   };
 
   async function request(path: string, method = 'GET', body?: unknown, sesion: string | null = token) {
@@ -128,6 +128,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
       { startDate: 'no-es-fecha' }, { startDate: '2026-02-30' },
       { startDate: '2026-01-10T12:00:00Z' }, { endDate: '2026-01-09' },
       { recipientID: otraPersonaId }, { id: 'invalido' },
+      { missedMarginMinutes: 1 }, { missedMarginMinutes: 721 },
       { scheduleTimes: ['25:00'] }, { scheduleTimes: Array(13).fill('08:00') }, { timeZone: 'Marte/Olympus' },
     ]) {
       assert.equal((await request(path(), 'POST', { ...medicamento, ...changes })).status, 400);
@@ -164,7 +165,7 @@ describe('Medicamentos: API y persistencia MySQL', () => {
       id: result.data.id, recipientID: personaId, ...minimal, dose: '1.00',
       presentation: null, unit: null, frequency: null, indication: null,
       scheduleTime: null, scheduleTimes: [], timeZone: null,
-      endDate: null, stock: null, refillThresholdDays: 5,
+      endDate: null, stock: null, refillThresholdDays: 5, missedMarginMinutes: 30,
     });
     const nullable = { ...result.data, name: 'Opcionales nulos' };
     assert.equal((await request(`${path()}/${result.data.id}`, 'PUT', nullable)).status, 200);

@@ -1,6 +1,7 @@
 import express from 'express';
 import { manejadorErrores, rutaNoEncontrada } from './common/filters/errores';
 import { accesosRouter } from './modules/accesos/accesos.routes';
+import { avisosRouter } from './modules/avisos/avisos.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { contactosRouter } from './modules/contactos/contactos.routes';
 import { citasRouter } from './modules/citas/citas.routes';
@@ -37,6 +38,7 @@ export function crearApp() {
   app.use('/recordatorios', recordatoriosRouter);
   app.use('/cuenta', cuentaRouter);
   app.use('/invitaciones', invitacionesRouter);
+  app.use('/avisos', avisosRouter);
 
   app.use(rutaNoEncontrada);
   app.use(manejadorErrores);

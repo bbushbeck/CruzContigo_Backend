@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  fechaLocal, horariosATexto, horariosDesdeTexto, instanteLocal, tomasProgramadas, zonaValida,
+  estadoDeToma, fechaLocal, finDelDiaLocal, horaLocal, horariosATexto, horariosDesdeTexto, inicioDelDiaLocal,
+  instanteLocal, tomasProgramadas, zonaValida,
 } from '../src/common/utils/horarios';
 
 describe('Horarios de medicamentos (RF-19)', () => {
@@ -48,5 +49,33 @@ describe('Horarios de medicamentos (RF-19)', () => {
       { horarios: [], zona: 'UTC', inicio: '2026-01-01', fin: null },
       new Date('2026-01-01T00:00:00Z'), new Date('2026-01-02T00:00:00Z'),
     ), []);
+  });
+});
+
+describe('Estado de cada toma programada (HU-18, RF-22)', () => {
+  const programada = new Date('2026-12-06T14:00:00Z');
+  const minutos = (n: number) => new Date(programada.getTime() + n * 60 * 1000);
+
+  it('una toma sin registro queda pendiente dentro del margen y sin registrar después', () => {
+    assert.equal(estadoDeToma(programada, undefined, 30, minutos(10)), 'pendiente');
+    assert.equal(estadoDeToma(programada, undefined, 30, minutos(31)), 'sin_registrar');
+  });
+
+  it('una toma registrada conserva su estado aunque pase el margen', () => {
+    assert.equal(estadoDeToma(programada, { estado: 'tomada', registradaEn: minutos(5) }, 30, minutos(300)), 'tomada');
+    assert.equal(estadoDeToma(programada, { estado: 'omitida', registradaEn: minutos(5) }, 30, minutos(300)), 'omitida');
+  });
+
+  it('una toma pospuesta vuelve a avisar si pasa el margen desde que se pospuso', () => {
+    const pospuesta = { estado: 'pospuesta' as const, registradaEn: minutos(20) };
+    assert.equal(estadoDeToma(programada, pospuesta, 30, minutos(45)), 'pospuesta');
+    assert.equal(estadoDeToma(programada, pospuesta, 30, minutos(51)), 'sin_registrar');
+  });
+
+  it('calcula los límites del día y la hora local', () => {
+    const instante = new Date('2026-12-06T20:00:00Z');
+    assert.equal(inicioDelDiaLocal(instante, 'America/Monterrey').toISOString(), '2026-12-06T06:00:00.000Z');
+    assert.equal(finDelDiaLocal(instante, 'America/Monterrey').toISOString(), '2026-12-07T05:59:59.999Z');
+    assert.equal(horaLocal(instante, 'America/Monterrey'), '14:00');
   });
 });

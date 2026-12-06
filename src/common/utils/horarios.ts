@@ -88,3 +88,33 @@ export function tomasProgramadas(programacion: Programacion, desde: Date, hasta:
   }
   return resultado.sort((a, b) => a.getTime() - b.getTime());
 }
+
+export const ZONA_PREDETERMINADA = 'America/Mexico_City';
+
+export function horaLocal(instante: Date, zona: string) {
+  const p = partesEnZona(instante, zona);
+  return `${String(p.hora).padStart(2, '0')}:${String(p.minuto).padStart(2, '0')}`;
+}
+
+export function inicioDelDiaLocal(instante: Date, zona: string) {
+  return instanteLocal(fechaLocal(instante, zona), '00:00', zona);
+}
+
+export function finDelDiaLocal(instante: Date, zona: string) {
+  return new Date(instanteLocal(sumarDias(fechaLocal(instante, zona), 1), '00:00', zona).getTime() - 1);
+}
+
+export type EstadoRegistro = 'tomada' | 'omitida' | 'pospuesta';
+export type EstadoAgenda = EstadoRegistro | 'pendiente' | 'sin_registrar';
+
+export function estadoDeToma(
+  programada: Date,
+  registro: { estado: EstadoRegistro; registradaEn: Date } | undefined,
+  margenMin: number,
+  ahora: Date,
+): EstadoAgenda {
+  if (registro && registro.estado !== 'pospuesta') return registro.estado;
+  const referencia = registro ? Math.max(registro.registradaEn.getTime(), programada.getTime()) : programada.getTime();
+  if (ahora.getTime() > referencia + margenMin * 60 * 1000) return 'sin_registrar';
+  return registro ? 'pospuesta' : 'pendiente';
+}
