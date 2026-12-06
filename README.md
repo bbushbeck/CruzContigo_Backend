@@ -223,3 +223,14 @@ Un turno necesita `inicio` y `fin`. El responsable debe ser un integrante
 vigente de la red. Un acceso temporal solo ve las tareas que tiene asignadas,
 no ve la ficha médica ni las citas salvo permiso explícito, y pierde el acceso
 al vencer. Ejecuta `src/database/prisma/sql/hu26-tareas-turnos.sql` en Aiven.
+
+## Solicitudes de ayuda (HU-15, RF-27)
+
+`POST /familiares/:id/alertas` registra que alguien de la red confirmó una
+llamada de ayuda (`destino`: `emergencias`, `cruz_roja`, `persona` o
+`contacto`). La app la envía solo después de que la persona confirma la
+llamada. `ubicacion` (`latitud`, `longitud`, `precision`) es opcional y solo se
+manda si la persona activó compartirla. La respuesta indica cuántos integrantes
+serán avisados. Los demás integrantes la reciben en `/avisos` como
+`alerta_ayuda` durante 24 horas mientras nadie la atienda. Ejecuta
+`src/database/prisma/sql/hu15-alertas-ayuda.sql` en Aiven.

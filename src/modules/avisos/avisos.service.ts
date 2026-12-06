@@ -5,6 +5,8 @@ import {
   ZONA_PREDETERMINADA, diasRestantes, estadoDeToma, fechaLocal, horaLocal, horariosDesdeTexto, requiereResurtido, tomasProgramadas,
 } from '../../common/utils/horarios';
 import { programacionDe } from '../tomas/tomas.service';
+import { destinos } from '../alertas/alertas.service';
+import { telefonoEnmascarado, usuariosPorId } from '../accesos/accesos.service';
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -19,8 +21,8 @@ export type Aviso = {
   fecha: string;
 };
 
-export async function personasConMedicamentos(usuarioId: string) {
-  const miembros = await prisma.miembroRed.findMany({
+async function membresias(usuarioId: string) {
+  return prisma.miembroRed.findMany({
     where: {
       usuarioId,
       ...miembroVigente(),
@@ -29,7 +31,36 @@ export async function personasConMedicamentos(usuarioId: string) {
     },
     select: { personaId: true, rol: true, permisoFicha: true },
   });
-  return miembros.filter((m) => m.rol !== 'temporal' || m.permisoFicha).map((m) => m.personaId);
+}
+
+export async function alertasSinAtender(personaIds: string[], usuarioId: string, ahora: Date): Promise<Aviso[]> {
+  if (!personaIds.length) return [];
+  const alertas = await prisma.alertaAyuda.findMany({
+    where: {
+      personaId: { in: personaIds },
+      estado: 'enviada',
+      creadaPor: { not: usuarioId },
+      creadoEn: { gte: new Date(ahora.getTime() - DIA_MS) },
+    },
+    include: { persona: { select: { nombre: true } } },
+    orderBy: { creadoEn: 'desc' },
+  });
+  const usuarios = await usuariosPorId(alertas.map((a) => a.creadaPor));
+  return alertas.map((alerta) => {
+    const autor = usuarios.get(alerta.creadaPor);
+    const quien = autor?.nombre || telefonoEnmascarado(autor?.telefono) || 'Alguien de la red';
+    const ubicacion = alerta.latitud !== null ? ' Compartió su ubicación.' : '';
+    return {
+      id: `alerta-${alerta.id}`,
+      tipo: 'alerta_ayuda',
+      familiarID: alerta.personaId,
+      familiarNombre: alerta.persona.nombre,
+      medicamentoID: null,
+      titulo: `Solicitud de ayuda: ${alerta.persona.nombre}`,
+      mensaje: `${quien} pidió ayuda y llamó ${destinos[alerta.destino]}.${ubicacion}`,
+      fecha: isoSinMilisegundos(alerta.creadoEn),
+    };
+  });
 }
 
 export async function tomasSinRegistrar(personaIds: string[], ahora: Date): Promise<Aviso[]> {
@@ -95,10 +126,13 @@ export async function resurtidos(personaIds: string[], ahora: Date): Promise<Avi
 }
 
 export async function avisos(usuarioId: string, ahora = new Date()) {
-  const personaIds = await personasConMedicamentos(usuarioId);
+  const miembros = await membresias(usuarioId);
+  const todas = miembros.map((m) => m.personaId);
+  const conMedicamentos = miembros.filter((m) => m.rol !== 'temporal' || m.permisoFicha).map((m) => m.personaId);
   const lista = [
-    ...await tomasSinRegistrar(personaIds, ahora),
-    ...await resurtidos(personaIds, ahora),
+    ...await alertasSinAtender(todas, usuarioId, ahora),
+    ...await tomasSinRegistrar(conMedicamentos, ahora),
+    ...await resurtidos(conMedicamentos, ahora),
   ];
   return lista.sort((a, b) => b.fecha.localeCompare(a.fecha));
 }

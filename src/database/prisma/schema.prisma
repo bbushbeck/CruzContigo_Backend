@@ -62,6 +62,7 @@ model PersonaCuidada {
   contactos        ContactoEmergencia[]
   notasDiario      NotaDiario[]
   tareas           TareaCuidado[]
+  alertas          AlertaAyuda[]
   solicitudesArco  SolicitudArco[]
 
   @@map("persona_cuidada")
@@ -459,4 +460,35 @@ model TareaCuidado {
   @@index([personaId, inicio])
   @@index([responsableId])
   @@map("tarea_cuidado")
+}
+
+enum DestinoAlerta {
+  emergencias
+  cruz_roja
+  persona
+  contacto
+}
+
+enum EstadoAlerta {
+  enviada
+  atendida
+}
+
+model AlertaAyuda {
+  id          String         @id @default(uuid()) @db.Char(36)
+  personaId   String         @map("persona_id") @db.Char(36)
+  creadaPor   String         @map("creada_por") @db.Char(36)
+  destino     DestinoAlerta
+  detalle     String?        @db.VarChar(120)
+  latitud     Decimal?       @db.Decimal(9, 6)
+  longitud    Decimal?       @db.Decimal(9, 6)
+  precision   Int?           @db.Int
+  estado      EstadoAlerta   @default(enviada)
+  atendidaPor String?        @map("atendida_por") @db.Char(36)
+  atendidaEn  DateTime?      @map("atendida_en") @db.DateTime(3)
+  creadoEn    DateTime       @default(now()) @map("creado_en") @db.DateTime(3)
+  persona     PersonaCuidada @relation(fields: [personaId], references: [id], onDelete: Cascade)
+
+  @@index([personaId, creadoEn])
+  @@map("alerta_ayuda")
 }

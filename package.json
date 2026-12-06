@@ -18,7 +18,8 @@
     "test:sesiones": "tsx --test test/sesiones.integration.test.ts",
     "test:horarios": "tsx --test test/horarios.test.ts",
     "test:tomas": "tsx --test test/tomas.integration.test.ts",
-    "test:tareas": "tsx --test test/tareas.integration.test.ts"
+    "test:tareas": "tsx --test test/tareas.integration.test.ts",
+    "test:alertas": "tsx --test test/alertas.integration.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^6.19.3",

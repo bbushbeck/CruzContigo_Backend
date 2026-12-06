@@ -1,6 +1,7 @@
 import express from 'express';
 import { manejadorErrores, rutaNoEncontrada } from './common/filters/errores';
 import { accesosRouter } from './modules/accesos/accesos.routes';
+import { alertasRouter } from './modules/alertas/alertas.routes';
 import { avisosRouter } from './modules/avisos/avisos.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { contactosRouter } from './modules/contactos/contactos.routes';
@@ -34,6 +35,7 @@ export function crearApp() {
   app.use('/familiares/:id/citas', citasRouter);
   app.use('/familiares/:id/diario', diarioRouter);
   app.use('/familiares/:id/tareas', tareasRouter);
+  app.use('/familiares/:id/alertas', alertasRouter);
   app.use('/familiares/:id/medicamentos', medicamentosRouter);
   app.use('/familiares/:id/medicamentos/:medicamentoId/tomas', tomasRouter);
   app.use('/familiares', personasRouter);
