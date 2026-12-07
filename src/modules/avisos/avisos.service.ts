@@ -96,7 +96,7 @@ export async function alertasSinAtender(personaIds: string[], usuarioId: string,
       familiarNombre: persona,
       medicamentoID: null,
       titulo: `Solicitud de ayuda: ${persona}`,
-      mensaje: `${nombreDe(usuarios, alerta.iniciadaPor)} pidió ayuda y llamó ${destinos[alerta.canal]}.`,
+      mensaje: `${nombreDe(usuarios, alerta.iniciadaPor)} registró una solicitud de ayuda ${destinos[alerta.canal]}.`,
       fecha: isoSinMilisegundos(alerta.creadaEn),
     };
   });

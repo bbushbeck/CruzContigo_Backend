@@ -58,7 +58,7 @@ describe('Solicitudes de ayuda avisadas a la red', () => {
     assert.equal((await ctx.request(`/familiares/${personaId.toUpperCase()}/alertas`, 'POST', { canal: 'contacto_emergencia' }, titular)).status, 201);
     const deHija = await alertasEnAvisos(hija);
     assert.equal(deHija.length, 2);
-    assert.ok(deHija.some((a) => a.mensaje === 'Rosa pidió ayuda y llamó a emergencias.'));
+    assert.ok(deHija.some((a) => a.mensaje === 'Rosa registró una solicitud de ayuda a emergencias.'));
     assert.ok(deHija.every((a) => a.titulo === 'Solicitud de ayuda: Rosa Prueba'));
     assert.equal((await alertasEnAvisos(temporal)).length, 2);
     assert.equal((await alertasEnAvisos(titular)).length, 0);

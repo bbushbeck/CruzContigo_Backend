@@ -6,5 +6,5 @@ export const avisosRouter = Router();
 
 avisosRouter.get('/', async (req, res) => {
   const usuarioId = await requerirUsuario(req);
-  res.json(await servicio.avisos(usuarioId));
+  res.set('Cache-Control', 'no-store').json(await servicio.avisos(usuarioId));
 });
